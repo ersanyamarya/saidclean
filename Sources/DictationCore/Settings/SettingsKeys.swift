@@ -6,4 +6,5 @@ enum SettingsKeys {
     static let cleanupPrompt = "cleanupPrompt"
     static let cleanupTimeout = "cleanupTimeout"
     static let provider = "provider"
+    static let historyLimit = "historyLimit"
 }

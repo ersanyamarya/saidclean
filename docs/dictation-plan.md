@@ -226,10 +226,10 @@ entries from the menu bar.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build `HistoryStore` as an actor writing one JSON file in Application Support, atomically and readable only by the user, with the fields in `spec.md` section 3.5. Keep the last 100 entries, configurable from 50 to 100. Move an unreadable file aside instead of overwriting it. | claude-agent/sonnet |
-| [ ] | Save the raw transcript before cleanup starts, then update the same entry with the result. A history write failure must never block pasting. | claude-agent/sonnet |
-| [ ] | Build the History tab: raw and cleaned text side by side, time, provider, fallback status, error message, a Copy button for each version, the entry limit, and Clear History with confirmation. | claude-agent/sonnet |
-| [ ] | Turn the menu bar menu into a popover (`.menuBarExtraStyle(.window)`): current status, provider switcher, the last 5 entries with Copy, Settings and Quit. | claude-agent/sonnet |
+| [x] | Build `HistoryStore` as an actor writing one JSON file in Application Support, atomically and readable only by the user, with the fields in `spec.md` section 3.5. Keep the last 100 entries, configurable from 50 to 100. Move an unreadable file aside instead of overwriting it. | claude-agent/sonnet |
+| [x] | Save the raw transcript before cleanup starts, then update the same entry with the result. A history write failure must never block pasting. | claude-agent/sonnet |
+| [x] | Build the History tab: raw and cleaned text side by side, time, provider, fallback status, error message, a Copy button for each version, the entry limit, and Clear History with confirmation. | claude-agent/sonnet |
+| [x] | Turn the menu bar menu into a popover (`.menuBarExtraStyle(.window)`): current status, provider switcher, the last 5 entries with Copy, Settings and Quit. | claude-agent/sonnet |
 
 ## Phase 7: Ready for a new user
 
@@ -296,3 +296,4 @@ after every login.
 | 2026-12-24 | Phase 5: the default Anthropic model is `claude-haiku-5-5`; the OpenAI-compatible model is left blank for the user. |
 | 2026-12-24 | Phase 5: the user confirmed cleanup through a local gateway (Nearsocket, `http://127.0.0.1:15151`) in the signed app, after raising the timeout. Ollama was not tested: it had no models. |
 | 2026-12-24 | Phase 5: Ollama with `llama3.2` and no key works through the provider code (run from a test, not the signed app): 0.3 to 2.9 s per sentence. |
+| 2026-12-24 | Phase 6: Clear History also deletes unreadable files that were moved aside, and a dictation still being cleaned does not reappear. |

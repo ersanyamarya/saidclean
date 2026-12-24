@@ -6,7 +6,7 @@ protocol TranscriptHistory: Sendable {
     func save(_ entry: HistoryEntry) async throws
 }
 
-struct HistoryEntry: Identifiable, Equatable, Sendable {
+struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     let id: UUID
     let timestamp: Date
     let rawTranscript: String

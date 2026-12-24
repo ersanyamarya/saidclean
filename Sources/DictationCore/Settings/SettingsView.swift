@@ -6,6 +6,7 @@ struct SettingsView: View {
     let speechAssets: SpeechAssetService
     let hotkeys: HotkeyService
     let providers: ProviderSettings
+    let history: HistoryModel
     let previewOverlay: () -> Void
 
     var body: some View {
@@ -16,10 +17,12 @@ struct SettingsView: View {
                 .tabItem { Label("Provider", systemImage: "wand.and.stars") }
             PromptTab()
                 .tabItem { Label("Prompt", systemImage: "text.quote") }
+            HistoryTab(history: history)
+                .tabItem { Label("History", systemImage: "clock") }
             PermissionsTab(service: permissions, speechAssets: speechAssets)
                 .tabItem { Label("Permissions", systemImage: "lock.shield") }
         }
-        .frame(width: 520, height: 560)
+        .frame(width: 640, height: 560)
     }
 }
 

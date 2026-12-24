@@ -9,15 +9,17 @@ public struct SaidcleanApp: App {
 
     public var body: some Scene {
         MenuBarExtra(isInserted: Binding(get: { !hideMenuBarIcon }, set: { hideMenuBarIcon = !$0 })) {
-            Button("Settings…") { delegate.showSettings() }
-                .keyboardShortcut(",")
-            Divider()
-            Button("Quit Saidclean") { NSApp.terminate(nil) }
-                .keyboardShortcut("q")
+            MenuPanel(
+                dictation: delegate.dictation,
+                history: delegate.history,
+                shortcut: delegate.hotkeys.hotkey.label,
+                openSettings: delegate.showSettings
+            )
         } label: {
             Image(nsImage: MenuBarIcon.image)
                 .accessibilityLabel("Saidclean")
         }
+        .menuBarExtraStyle(.window)
         // A second scene: macOS quits an app whose only scene is a menu bar extra that gets removed.
         Settings { EmptyView() }
     }

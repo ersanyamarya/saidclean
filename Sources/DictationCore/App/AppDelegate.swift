@@ -8,17 +8,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let permissions = PermissionsService(system: LivePermissionsSystem())
     private let overlay = OverlayController()
     private let speechAssets = SpeechAssetService()
-    private lazy var dictation = DictationController(
+    private(set) lazy var history = HistoryModel(store: HistoryStore {
+        UserDefaults.standard.object(forKey: SettingsKeys.historyLimit) as? Int ?? HistoryStore.defaultLimit
+    })
+    private(set) lazy var dictation = DictationController(
         speech: SpeechService(),
         overlay: overlay,
         delivery: PasteService(keepsCopy: {
             UserDefaults.standard.object(forKey: SettingsKeys.leaveCopyOnClipboard) as? Bool ?? true
         }),
-        cleaner: CleanupRunner(configuration: providers.configuration)
+        cleaner: CleanupRunner(configuration: providers.configuration),
+        history: history.store
     )
     private let providers = ProviderSettings()
 
-    private lazy var hotkeys = HotkeyService(
+    private(set) lazy var hotkeys = HotkeyService(
         registrar: CarbonHotkeyRegistrar(),
         onPress: { [weak self] in self?.hotkeyPressed() },
         onRelease: { [weak self] in self?.dictation.hotkeyReleased() }
@@ -70,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func makeSettingsWindow() -> NSWindow {
-        let view = SettingsView(permissions: permissions, speechAssets: speechAssets, hotkeys: hotkeys, providers: providers) { [overlay] in
+        let view = SettingsView(permissions: permissions, speechAssets: speechAssets, hotkeys: hotkeys, providers: providers, history: history) { [overlay] in
             overlay.preview()
         }
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
