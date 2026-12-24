@@ -3,4 +3,6 @@ enum SettingsKeys {
     static let hotkey = "hotkey"
     static let holdToTalk = "holdToTalk"
     static let leaveCopyOnClipboard = "leaveCopyOnClipboard"
+    static let cleanupPrompt = "cleanupPrompt"
+    static let cleanupTimeout = "cleanupTimeout"
 }

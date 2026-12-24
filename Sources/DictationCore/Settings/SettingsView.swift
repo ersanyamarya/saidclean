@@ -11,6 +11,10 @@ struct SettingsView: View {
         TabView {
             GeneralTab(hotkeys: hotkeys, previewOverlay: previewOverlay)
                 .tabItem { Label("General", systemImage: "gearshape") }
+            ProviderTab()
+                .tabItem { Label("Provider", systemImage: "wand.and.stars") }
+            PromptTab()
+                .tabItem { Label("Prompt", systemImage: "text.quote") }
             PermissionsTab(service: permissions, speechAssets: speechAssets)
                 .tabItem { Label("Permissions", systemImage: "lock.shield") }
         }

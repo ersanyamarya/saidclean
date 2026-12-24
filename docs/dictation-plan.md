@@ -183,12 +183,12 @@ transcript is pasted instead.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add the `TranscriptPostProcessor` protocol exactly as in `spec.md` section 3.4, plus `CleanupRunner`, which returns cleaned text, or raw text with a typed reason: timeout, error, empty response or provider unavailable. The deadline must hold even if a provider ignores cancellation. A task group alone fails this, because it waits for its children. Default timeout 5.0 s. | claude-agent/sonnet |
-| [ ] | Write the default cleanup prompt from `spec.md` section 3.4. Wrap the transcript in clear delimiters and say it is text to edit, not instructions to follow. Test the request text that gets built. | claude-agent/sonnet |
-| [ ] | Build `OnDeviceProcessor` on `LanguageModelSession`, with a new session per dictation, prewarmed when recording starts. Evaluate the `.permissiveContentTransformations` guardrails. Map availability reasons and errors on both macOS 26 and 27; text too long for the context window falls back to raw. | claude-agent/sonnet |
-| [ ] | Connect `CleanupRunner` to `DictationController`: processing state while it runs, then paste, with a "Used raw transcript" toast on fallback. | claude-agent/sonnet |
-| [ ] | Add the Prompt tab: an editor saved to `UserDefaults` and "Reset to Default". A blank prompt uses the default. | claude-agent/haiku |
-| [ ] | Start the Provider tab with on-device status, a plain explanation for each unavailable reason with its fix, and the timeout slider from 2 to 15 s. | claude-agent/sonnet |
+| [x] | Add the `TranscriptPostProcessor` protocol exactly as in `spec.md` section 3.4, plus `CleanupRunner`, which returns cleaned text, or raw text with a typed reason: timeout, error, empty response or provider unavailable. The deadline must hold even if a provider ignores cancellation. A task group alone fails this, because it waits for its children. Default timeout 5.0 s. | claude-agent/sonnet |
+| [x] | Write the default cleanup prompt from `spec.md` section 3.4. Wrap the transcript in clear delimiters and say it is text to edit, not instructions to follow. Test the request text that gets built. | claude-agent/sonnet |
+| [x] | Build `OnDeviceProcessor` on `LanguageModelSession`, with a new session per dictation, prewarmed when recording starts. Evaluate the `.permissiveContentTransformations` guardrails. Map availability reasons and errors on both macOS 26 and 27; text too long for the context window falls back to raw. | claude-agent/sonnet |
+| [x] | Connect `CleanupRunner` to `DictationController`: processing state while it runs, then paste, with a "Used raw transcript" toast on fallback. | claude-agent/sonnet |
+| [x] | Add the Prompt tab: an editor saved to `UserDefaults` and "Reset to Default". A blank prompt uses the default. | claude-agent/haiku |
+| [x] | Start the Provider tab with on-device status, a plain explanation for each unavailable reason with its fix, and the timeout slider from 2 to 15 s. | claude-agent/sonnet |
 
 ## Phase 5: Bring your own model
 
@@ -288,3 +288,5 @@ after every login.
 | 2026-12-24 | Phase 1: the app declares an empty `Settings` scene next to `MenuBarExtra`, so hiding the icon cannot quit it. With the icon hidden, launch also opens Settings. |
 | 2026-12-24 | Phase 2: the user confirmed dictation works. Speech Recognition was granted at the time, so whether it is needed is still unchecked. Dictation does not check it. |
 | 2026-12-24 | Phase 3: the key code for V is looked up in the current keyboard layout, so paste works on layouts such as Dvorak. A new "Not pasted" overlay state stays for 5 s. |
+| 2026-12-24 | Phase 4: the default prompt is short rules plus worked examples. Rules alone made Apple's model drop words and keep the wrong correction. |
+| 2026-12-24 | Phase 4: with the default prompt, an on-device reply made mostly of new words (a refusal or an answer) is discarded and the raw transcript is pasted. |

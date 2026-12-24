@@ -13,8 +13,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         overlay: overlay,
         delivery: PasteService(keepsCopy: {
             UserDefaults.standard.object(forKey: SettingsKeys.leaveCopyOnClipboard) as? Bool ?? true
-        })
+        }),
+        cleaner: CleanupRunner { [onDevice] in
+            let timeout = UserDefaults.standard.object(forKey: SettingsKeys.cleanupTimeout) as? Double
+            return CleanupRunner.Configuration(
+                processor: onDevice,
+                providerName: "Apple on-device",
+                systemPrompt: AppDelegate.systemPrompt,
+                timeout: timeout ?? CleanupRunner.defaultTimeout
+            )
+        }
     )
+    private let onDevice = OnDeviceProcessor()
+
+    private nonisolated static var systemPrompt: String {
+        CleanupPrompt.system(custom: UserDefaults.standard.string(forKey: SettingsKeys.cleanupPrompt))
+    }
+
     private lazy var hotkeys = HotkeyService(
         registrar: CarbonHotkeyRegistrar(),
         onPress: { [weak self] in self?.hotkeyPressed() },
@@ -42,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         overlay.flush()
         signposter.endInterval("HotkeyToOverlay", interval)
         if !wasListening, dictation.state == .listening {
+            onDevice.prewarm(systemPrompt: Self.systemPrompt)
             let milliseconds = (ContinuousClock.now - start) / .milliseconds(1)
             latencyLogger.notice("Overlay shown in \(milliseconds, format: .fixed(precision: 1), privacy: .public) ms")
         }
