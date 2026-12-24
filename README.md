@@ -73,7 +73,12 @@ A workflow rewrites your cleaned text before it is pasted. Pick one as the **Mod
 | Make it shorter | The main points only |
 
 Edit them or add your own in Settings → Workflows, each with its own provider and model. Apple's on-device model is too weak
-for the prompt booster, so choose a larger model for that one.
+for the prompt booster, so choose a larger model for that one. See [Workflows](docs/workflows.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/workflows-dark.png">
+  <img src="docs/images/workflows-light.png" alt="The Workflows tab with the prompt booster's name, provider and prompt" width="640">
+</picture>
 
 ### History keeps both versions
 
