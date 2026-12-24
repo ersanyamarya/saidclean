@@ -19,6 +19,9 @@ final class OverlayPanel: NSPanel {
         isReleasedWhenClosed = false
     }
 
+    /// AppKit would otherwise push the panel down out of the menu bar.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }

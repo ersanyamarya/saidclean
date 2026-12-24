@@ -14,6 +14,8 @@ struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     var providerName: String?
     var didFallbackToRaw = false
     var errorMessage: String?
+
+    static let cancelledMessage = "Cancelled"
 }
 
 struct NoHistory: TranscriptHistory {

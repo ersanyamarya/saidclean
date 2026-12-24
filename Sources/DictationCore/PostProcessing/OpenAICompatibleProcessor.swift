@@ -37,6 +37,8 @@ struct OpenAICompatibleProcessor: TranscriptPostProcessor {
     let model: String
     let keychain: KeychainStore
     let client: ProviderHTTPClient
+    /// Off for servers that take no key, so a saved one is never sent to them.
+    var usesKey = true
 
     func clean(rawTranscript: String, systemPrompt: String, timeout: TimeInterval) async throws -> String {
         guard !model.isEmpty else { throw CleanupError(message: "Enter a model name in Settings → Provider.") }
@@ -46,7 +48,7 @@ struct OpenAICompatibleProcessor: TranscriptPostProcessor {
             ChatMessage(role: "system", content: systemPrompt),
             ChatMessage(role: "user", content: CleanupPrompt.request(for: rawTranscript)),
         ])
-        let key = try keychain.key(provider: ProviderKind.openAICompatible.rawValue)
+        let key = usesKey ? try keychain.key(provider: ProviderKind.openAICompatible.rawValue) : nil
         let reply: Reply = try await client.post(body, to: url, key: key, in: .bearer, timeout: timeout)
         guard let text = reply.choices.first?.message.content else { throw ProviderHTTPClient.malformedReply }
         return CleanupPrompt.unwrap(text)

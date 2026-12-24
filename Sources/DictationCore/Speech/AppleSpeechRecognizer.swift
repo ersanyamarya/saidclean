@@ -23,6 +23,9 @@ enum SpeechLocale {
 }
 
 struct AppleSpeechRecognizer: SpeechRecognizing {
+    /// Read at each dictation.
+    var words: @Sendable () -> [String] = { CustomWords.load() }
+
     func results(for audio: AsyncThrowingStream<AudioChunk, any Error>) -> AsyncThrowingStream<SpeechResult, any Error> {
         let (stream, continuation) = AsyncThrowingStream<SpeechResult, any Error>.makeStream()
         let task = Task {
@@ -45,12 +48,49 @@ struct AppleSpeechRecognizer: SpeechRecognizing {
         guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: SpeechLocale.preferred) else {
             throw SpeechRecognitionError.unsupportedLanguage
         }
-        let transcriber = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
-        guard await AssetInventory.status(forModules: [transcriber]) == .installed,
-              let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        // Only the dictation engine listens to custom words; `SpeechTranscriber` ignores them.
+        let words = words()
+        if !words.isEmpty, let dictation = await Self.dictationTranscriber(),
+           await AssetInventory.status(forModules: [dictation]) == .installed {
+            try await run(dictation, words: words, audio: audio) {
+                for try await result in dictation.results {
+                    output.yield(SpeechResult(text: String(result.text.characters), isFinal: result.isFinal))
+                }
+            }
+        } else {
+            let transcriber = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+            try await run(transcriber, words: [], audio: audio) {
+                for try await result in transcriber.results {
+                    output.yield(SpeechResult(text: String(result.text.characters), isFinal: result.isFinal))
+                }
+            }
+        }
+    }
+
+    static func dictationTranscriber() async -> DictationTranscriber? {
+        guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: SpeechLocale.preferred) else { return nil }
+        return DictationTranscriber(
+            locale: locale, contentHints: [], transcriptionOptions: [.punctuation],
+            reportingOptions: [.volatileResults], attributeOptions: []
+        )
+    }
+
+    private func run(
+        _ module: any SpeechModule,
+        words: [String],
+        audio: AsyncThrowingStream<AudioChunk, any Error>,
+        results: @escaping @Sendable () async throws -> Void
+    ) async throws {
+        guard await AssetInventory.status(forModules: [module]) == .installed,
+              let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module])
         else { throw SpeechRecognitionError.assetsMissing }
 
-        let analyzer = SpeechAnalyzer(modules: [transcriber])
+        let analyzer = SpeechAnalyzer(modules: [module])
+        if !words.isEmpty {
+            let context = AnalysisContext()
+            context.contextualStrings[.general] = words
+            try await analyzer.setContext(context)
+        }
         let (inputs, input) = AsyncStream<AnalyzerInput>.makeStream()
         try await analyzer.start(inputSequence: inputs)
 
@@ -64,11 +104,7 @@ struct AppleSpeechRecognizer: SpeechRecognizing {
                     input.finish()
                     try await analyzer.finalizeAndFinishThroughEndOfInput()
                 }
-                group.addTask {
-                    for try await result in transcriber.results {
-                        output.yield(SpeechResult(text: String(result.text.characters), isFinal: result.isFinal))
-                    }
-                }
+                group.addTask { try await results() }
                 do {
                     try await group.waitForAll()
                 } catch {

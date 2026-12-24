@@ -46,6 +46,7 @@ final class HistoryModel {
 
 extension HistoryEntry {
     var status: String {
+        if errorMessage == Self.cancelledMessage { return "Cancelled" }
         if didFallbackToRaw { return "Used raw transcript" }
         if errorMessage != nil { return "Error" }
         if cleanedTranscript == nil { return "Cleanup not finished" }

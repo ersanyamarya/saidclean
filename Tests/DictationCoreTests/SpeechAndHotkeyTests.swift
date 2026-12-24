@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import Carbon.HIToolbox
 import Testing
@@ -89,7 +90,8 @@ struct SpeechSessionTests {
             makeAudio: { audio },
             recognizer: FakeRecognizer(),
             authorization: MicrophoneAuthorization(status: { access }, request: { grants }),
-            tail: .zero
+            tail: .zero,
+            words: { [] }
         )
     }
 
@@ -185,6 +187,21 @@ struct HotkeyServiceTests {
         #expect(events == [true, false])
     }
 
+    @Test func escapeIsHeldOnlyWhileDictating() {
+        let registrar = FakeRegistrar()
+        var cancels = 0
+        let escape = CancelHotkey(registrar: registrar) { cancels += 1 }
+        #expect(registrar.active.isEmpty)
+        escape.setActive(true, heldModifiers: UInt32(optionKey))
+        escape.setActive(true, heldModifiers: UInt32(optionKey))
+        #expect(registrar.active.count == 2)
+        registrar.onEvent?(true)
+        registrar.onEvent?(false)
+        #expect(cancels == 1)
+        escape.setActive(false, heldModifiers: 0)
+        #expect(registrar.active.isEmpty)
+    }
+
     @Test func keepsTheOldShortcutWhenTheNewOneFails() throws {
         let suite = "saidclean.tests.\(UUID())"
         defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
@@ -209,5 +226,61 @@ struct HotkeyServiceTests {
         service.change(to: other)
         #expect(Array(registrar.active.values) == [other])
         #expect(try make(FakeRegistrar(), suite: suite).hotkey == other)
+    }
+}
+
+struct CustomWordTests {
+    private let corrector = WordCorrector(
+        words: ["Saidclean", "Nearsocket", "Priyanka Venkataraman", "iOS", "Zoë"],
+        isRealWord: { ["said", "clean", "near", "socket", "her", "we", "ask", "to"].contains($0.lowercased()) }
+    )
+
+    @Test(arguments: [
+        ("Deploy said clean, then update nearsocket.", "Deploy Saidclean, then update Nearsocket."),
+        ("Ask Priyanka Venkatraman to ship ios.", "Ask Priyanka Venkataraman to ship iOS."),
+        ("Saidcleen is ready", "Saidclean is ready"),
+        ("Priyanka Venkataraman to deploy", "Priyanka Venkataraman to deploy"),
+        ("Nearsockt is up", "Nearsocket is up"),
+        // Real words are left alone unless they spell the term exactly.
+        ("we said, clean it near her", "we said, clean it near her"),
+        ("Zoe is here", "Zoe is here"),
+    ])
+    func corrects(heard: String, expected: String) {
+        #expect(corrector.correct(heard) == expected)
+    }
+
+    @MainActor
+    @Test func editingShortcutsMapToActions() {
+        #expect(EditingWindow.action(for: "v", modifiers: .command) == #selector(NSText.paste(_:)))
+        #expect(EditingWindow.action(for: "a", modifiers: [.command, .capsLock]) == #selector(NSText.selectAll(_:)))
+        #expect(EditingWindow.action(for: "v", modifiers: []) == nil)
+        #expect(EditingWindow.action(for: "v", modifiers: [.command, .option]) == nil)
+    }
+
+    @MainActor
+    @Test func theShortcutReachesTheFocusedField() throws {
+        let window = EditingWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
+        let field = NSTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+        field.string = "hello"
+        window.contentView = field
+        window.makeFirstResponder(field)
+        // Select All, so the test leaves the clipboard alone.
+        let event = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: window.windowNumber,
+            context: nil, characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0
+        ))
+        #expect(window.performKeyEquivalent(with: event))
+        #expect(field.selectedRange() == NSRange(location: 0, length: 5))
+    }
+
+    @Test func addingTakesAListSeparatedByCommas() {
+        #expect(CustomWords.adding("Saidclean, Heimstream,, saidclean ,Near Socket\nZoë", to: [])
+            == ["Saidclean", "Heimstream", "Near Socket", "Zoë"])
+    }
+
+    @Test func addingTrimsAndSkipsRepeats() {
+        #expect(CustomWords.adding("  Heim   Stream ", to: []) == ["Heim Stream"])
+        #expect(CustomWords.adding("ios", to: ["iOS"]) == ["iOS"])
+        #expect(CustomWords.adding("   ", to: ["a"]) == ["a"])
     }
 }

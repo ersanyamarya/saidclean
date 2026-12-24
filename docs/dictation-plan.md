@@ -245,12 +245,12 @@ after every login.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build the onboarding window from existing pieces: permissions, speech download progress with retry, hotkey choice with the Option+Space warning, on-device cleanup status, then a test dictation. It opens on first launch, can be skipped, and can be reopened from Settings. | claude-agent/sonnet |
-| [ ] | Add launch at login to General with `SMAppService.mainApp`. Show the real system status, including "requires approval" with a link to Login Items. | claude-agent/sonnet |
-| [ ] | Add the overlay position setting: bottom centre (default) or near the pointer. Keep the panel on the active screen and inside its visible area. Test the placement maths for several screens. | claude-agent/sonnet |
+| [x] | Build the onboarding window from existing pieces: permissions, speech download progress with retry, hotkey choice with the Option+Space warning, on-device cleanup status, then a test dictation. It opens on first launch, can be skipped, and can be reopened from Settings. | claude-agent/sonnet |
+| [x] | Add launch at login to General with `SMAppService.mainApp`. Show the real system status, including "requires approval" with a link to Login Items. | claude-agent/sonnet |
+| [x] | Add the overlay position setting: bottom centre (default) or near the pointer. Keep the panel on the active screen and inside its visible area. Test the placement maths for several screens. | claude-agent/sonnet |
 | [ ] | Check VoiceOver labels, keyboard navigation, Reduce Motion for the waveform, and light and dark appearance across the overlay, onboarding, Settings and popover. Fix what fails. | claude-agent/sonnet |
 | [ ] | Run `docs/paste-checklist.md` with the user, repeat the 100 ms overlay check on the release build, and fix failures. Slack is not installed on this Mac: ask the user to install it or mark that row untested. | claude-agent/sonnet |
-| [ ] | Write `README.md`: requirements, build and install, signing identity, each permission and why it is needed, the entitlement, why App Sandbox is off, provider setup, where data is stored, and the GPL-3.0-or-later license with the copyright line "Copyright (C) 2026 Sanyam Arya". | claude-agent/haiku |
+| [x] | Write `README.md`: requirements, build and install, signing identity, each permission and why it is needed, the entitlement, why App Sandbox is off, provider setup, where data is stored, and the GPL-3.0-or-later license with the copyright line "Copyright (C) 2026 Sanyam Arya". | claude-agent/haiku |
 
 ## Out of scope
 
@@ -297,3 +297,9 @@ after every login.
 | 2026-12-24 | Phase 5: the user confirmed cleanup through a local gateway (Nearsocket, `http://127.0.0.1:15151`) in the signed app, after raising the timeout. Ollama was not tested: it had no models. |
 | 2026-12-24 | Phase 5: Ollama with `llama3.2` and no key works through the provider code (run from a test, not the signed app): 0.3 to 2.9 s per sentence. |
 | 2026-12-24 | Phase 6: Clear History also deletes unreadable files that were moved aside, and a dictation still being cleaned does not reappear. |
+| 2026-12-24 | Phase 7: VoiceOver announces overlay results but not "Listening", which the microphone would pick up. With Reduce Motion the waveform is one level bar. |
+| 2026-12-24 | Phase 7: hotkey to overlay measured over 18 real dictations: average 16.6 ms, worst 66.1 ms. A clean copy of the project builds, signs and passes its tests. |
+| 2026-12-24 | User: Esc cancels a dictation. Nothing is pasted or copied, the words heard so far are kept in History as "Cancelled", and Esc is held only while a dictation is running. |
+| 2026-12-24 | User: approved the notch overlay as the default position; "Bottom of screen" and "Near the pointer" stay as choices in one picker. It covers some menu bar items while dictating. |
+| 2026-12-24 | User: add Ollama as its own provider that detects the server and its models. It sends no key and skips embedding models. |
+| 2026-12-24 | User: add custom words (this was out of scope). `SpeechTranscriber` ignored contextual strings in a test, so `DictationTranscriber` is used while the list has words. Fuzzy correction covers A-Z and numbers. |

@@ -7,4 +7,7 @@ enum SettingsKeys {
     static let cleanupTimeout = "cleanupTimeout"
     static let provider = "provider"
     static let historyLimit = "historyLimit"
+    static let overlayPosition = "overlayPosition"
+    static let onboardingDone = "onboardingDone"
+    static let customWords = "customWords"
 }

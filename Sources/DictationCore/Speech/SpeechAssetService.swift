@@ -77,15 +77,22 @@ struct LiveSpeechAssetSystem: SpeechAssetSystem {
         return SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
     }
 
+    /// The dictation engine has its own files, needed only once there are custom words.
+    private func modules(_ transcriber: SpeechTranscriber) async -> [any SpeechModule] {
+        guard !CustomWords.load().isEmpty, let dictation = await AppleSpeechRecognizer.dictationTranscriber()
+        else { return [transcriber] }
+        return [transcriber, dictation]
+    }
+
     func check() async -> SpeechAssetCheck {
         guard SpeechTranscriber.isAvailable else { return .unsupportedDevice }
         guard let transcriber = await transcriber() else { return .unsupportedLanguage }
-        return await AssetInventory.status(forModules: [transcriber]) == .installed ? .installed : .needsDownload
+        return await AssetInventory.status(forModules: modules(transcriber)) == .installed ? .installed : .needsDownload
     }
 
     func download(progress: @escaping @Sendable (Double) -> Void) async throws {
         guard let transcriber = await transcriber(),
-              let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber])
+              let request = try await AssetInventory.assetInstallationRequest(supporting: modules(transcriber))
         else { return }
         let observation = request.progress.observe(\.fractionCompleted) { value, _ in progress(value.fractionCompleted) }
         defer { observation.invalidate() }

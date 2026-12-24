@@ -3,12 +3,14 @@ import Foundation
 /// The raw values name Keychain items and settings, so they must never change.
 enum ProviderKind: String, CaseIterable, Sendable {
     case onDevice = "apple"
+    case ollama
     case openAICompatible = "openai"
     case anthropic
 
     var title: String {
         switch self {
         case .onDevice: "Apple on-device"
+        case .ollama: "Ollama"
         case .openAICompatible: "OpenAI-compatible"
         case .anthropic: "Anthropic"
         }
@@ -17,6 +19,7 @@ enum ProviderKind: String, CaseIterable, Sendable {
     var defaultBaseURL: String {
         switch self {
         case .onDevice: ""
+        case .ollama: "http://localhost:11434"
         case .openAICompatible: "https://api.openai.com/v1"
         case .anthropic: "https://api.anthropic.com"
         }
@@ -52,6 +55,8 @@ final class ProviderSettings: Sendable {
             .trimmingCharacters(in: .whitespaces)
         let processor: any TranscriptPostProcessor = switch kind {
         case .onDevice: onDevice
+        case .ollama:
+            OllamaProcessor(baseURL: baseURL, model: model, catalog: catalog, client: client)
         case .openAICompatible:
             OpenAICompatibleProcessor(baseURL: baseURL, model: model, keychain: keychain, client: client)
         case .anthropic:

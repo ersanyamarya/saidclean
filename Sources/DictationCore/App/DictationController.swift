@@ -14,6 +14,7 @@ enum DictationState: Equatable, Sendable {
 
 enum DictationOutcome: Equatable, Sendable {
     case noSpeech
+    case cancelled
     /// `cleanupFailure` is set when the raw transcript replaced a failed cleanup.
     case delivered(DeliveryResult, cleanupFailure: CleanupFailure?)
 }
@@ -42,7 +43,12 @@ extension OverlayController: DictationOverlay {}
 @MainActor
 @Observable
 final class DictationController {
-    private(set) var state: DictationState = .idle
+    private(set) var state: DictationState = .idle {
+        didSet { onStateChange?(state) }
+    }
+    @ObservationIgnored var onStateChange: ((DictationState) -> Void)?
+    /// The session being cleaned. Cleared by Esc, and once delivery starts, when it is too late to cancel.
+    @ObservationIgnored private var cleaning: Session?
     var hotkeyMode: HotkeyMode = .toggle
 
     /// Set while speech is running, including the wait for the last words. Events from any other session are ignored.
@@ -84,6 +90,31 @@ final class DictationController {
 
     func hotkeyReleased() {
         if hotkeyMode == .holdToTalk, state == .listening { stop() }
+    }
+
+    /// Esc. Nothing is pasted or copied, but any words already heard are kept in History.
+    func cancel() {
+        guard state == .listening || state == .processing else { return }
+        if let session {
+            self.session = nil
+            session.deadline?.cancel()
+            session.listening?.cancel()
+            session.speech.cancel()
+            let raw = session.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !raw.isEmpty {
+                let entry = HistoryEntry(
+                    id: UUID(), timestamp: session.startedAt, rawTranscript: raw,
+                    errorMessage: HistoryEntry.cancelledMessage
+                )
+                Task { await save(entry) }
+            }
+        } else if cleaning != nil {
+            cleaning = nil
+        } else {
+            return
+        }
+        state = .finished(.cancelled)
+        overlay.show(.cancelled)
     }
 
     private func start() {
@@ -147,6 +178,7 @@ final class DictationController {
         if !raw.isEmpty {
             if state == .listening { showProcessing() }
             // A new task, because the two above are now cancelled and cleanup and delivery must not be.
+            cleaning = session
             Task { await process(raw, from: session, speechError: error) }
         } else if let error {
             fail(error.localizedDescription, transcript: "")
@@ -177,6 +209,12 @@ final class DictationController {
             entry.providerName = provider
             cleanupFailure = failure
         }
+        guard cleaning === session else {
+            entry.errorMessage = HistoryEntry.cancelledMessage
+            await save(entry)
+            return
+        }
+        cleaning = nil
         entry.didFallbackToRaw = cleanupFailure != nil
         entry.errorMessage = speechError?.localizedDescription ?? cleanupFailure?.message
 

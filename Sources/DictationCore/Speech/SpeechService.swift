@@ -60,9 +60,13 @@ struct SpeechService: SpeechTranscribing {
     var authorization = MicrophoneAuthorization.live
     /// Recording goes on this long after stop, so the last word is not cut off.
     var tail: Duration = .milliseconds(200)
+    var words: () -> [String] = { CustomWords.load() }
 
     func startSession() -> any SpeechSession {
-        LiveSpeechSession(audio: makeAudio(), recognizer: recognizer, authorization: authorization, tail: tail)
+        LiveSpeechSession(
+            audio: makeAudio(), recognizer: recognizer, authorization: authorization, tail: tail,
+            corrector: WordCorrector(words: words(), isRealWord: WordCorrector.systemWordCheck)
+        )
     }
 }
 
@@ -80,7 +84,8 @@ final class LiveSpeechSession: SpeechSession {
         audio: any AudioCapturing,
         recognizer: any SpeechRecognizing,
         authorization: MicrophoneAuthorization,
-        tail: Duration
+        tail: Duration,
+        corrector: WordCorrector
     ) {
         (events, continuation) = AsyncThrowingStream<SpeechEvent, any Error>.makeStream()
         self.audio = audio
@@ -100,7 +105,7 @@ final class LiveSpeechSession: SpeechSession {
                 if let chunks {
                     var assembler = TranscriptAssembler()
                     for try await result in recognizer.results(for: chunks) {
-                        continuation.yield(.transcript(assembler.apply(result)))
+                        continuation.yield(.transcript(corrector.correct(assembler.apply(result))))
                     }
                 }
                 audio.stop()

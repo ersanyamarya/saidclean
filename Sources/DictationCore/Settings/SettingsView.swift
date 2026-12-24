@@ -7,14 +7,17 @@ struct SettingsView: View {
     let hotkeys: HotkeyService
     let providers: ProviderSettings
     let history: HistoryModel
+    let showOnboarding: () -> Void
     let previewOverlay: () -> Void
 
     var body: some View {
         TabView {
-            GeneralTab(hotkeys: hotkeys, previewOverlay: previewOverlay)
+            GeneralTab(hotkeys: hotkeys, showOnboarding: showOnboarding, previewOverlay: previewOverlay)
                 .tabItem { Label("General", systemImage: "gearshape") }
             ProviderTab(settings: providers)
                 .tabItem { Label("Provider", systemImage: "wand.and.stars") }
+            WordsTab(speechAssets: speechAssets)
+                .tabItem { Label("Words", systemImage: "character.book.closed") }
             PromptTab()
                 .tabItem { Label("Prompt", systemImage: "text.quote") }
             HistoryTab(history: history)
@@ -31,6 +34,8 @@ private struct GeneralTab: View {
     @AppStorage(SettingsKeys.leaveCopyOnClipboard) private var leaveCopy = true
     @AppStorage(SettingsKeys.holdToTalk) private var holdToTalk = false
     let hotkeys: HotkeyService
+    let showOnboarding: () -> Void
+    @AppStorage(SettingsKeys.overlayPosition) private var position = OverlayPosition.notch
     let previewOverlay: () -> Void
 
     var body: some View {
@@ -62,7 +67,12 @@ private struct GeneralTab: View {
                 Text("While hidden, open Saidclean again from Spotlight or Applications to get back here.")
                     .foregroundStyle(.secondary)
             }
+            LaunchAtLoginSection()
             Section {
+                Picker("Overlay position", selection: $position) {
+                    ForEach(OverlayPosition.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Button("Show Setup Guide", action: showOnboarding)
                 Button("Preview overlay", action: previewOverlay)
             } footer: {
                 Text("Starts in 3 seconds, so you can click into another app and keep typing.")
@@ -79,38 +89,59 @@ private struct PermissionsTab: View {
 
     var body: some View {
         Form {
-            ForEach(PermissionKind.allCases, id: \.self) { kind in
-                row(kind)
+            ForEach(PermissionKind.allCases, id: \.self) { PermissionRow(service: service, kind: $0) }
+            SpeechFilesSection(header: "Speech files", speechAssets: speechAssets)
+        }
+        .formStyle(.grouped)
+        .modifier(PermissionPolling(service: service))
+    }
+}
+
+/// No notification exists for permission changes, so poll while the view is shown.
+struct PermissionPolling: ViewModifier {
+    let service: PermissionsService
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                service.refresh()
             }
-            Section("Speech files") {
-                HStack {
-                    Text(speechAssets.state.label)
-                    Spacer()
-                    if case let .downloading(fraction) = speechAssets.state {
-                        ProgressView(value: fraction).frame(width: 140)
-                    }
-                    if case .failed = speechAssets.state {
-                        Button("Retry") { Task { await speechAssets.prepare() } }
-                    }
+            .task {
+                while !Task.isCancelled {
+                    service.refresh()
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
+    }
+}
+
+struct SpeechFilesSection: View {
+    let header: String
+    let speechAssets: SpeechAssetService
+
+    var body: some View {
+        Section(header) {
+            HStack {
+                Text(speechAssets.state.label)
+                Spacer()
+                if case let .downloading(fraction) = speechAssets.state {
+                    ProgressView(value: fraction).frame(width: 140)
+                }
+                if case .failed = speechAssets.state {
+                    Button("Retry") { Task { await speechAssets.prepare() } }
                 }
             }
         }
-        .formStyle(.grouped)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            service.refresh()
-        }
-        .task {
-            // No notification exists for permission changes, so poll while the tab is shown.
-            while !Task.isCancelled {
-                service.refresh()
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
     }
+}
 
-    private func row(_ kind: PermissionKind) -> some View {
+struct PermissionRow: View {
+    let service: PermissionsService
+    let kind: PermissionKind
+
+    var body: some View {
         let status = service.status(of: kind)
-        return HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(kind.title)
                 Text(kind.reason).font(.caption).foregroundStyle(.secondary)

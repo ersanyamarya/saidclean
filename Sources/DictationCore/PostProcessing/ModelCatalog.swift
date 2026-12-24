@@ -12,7 +12,7 @@ struct ModelCatalog: Sendable {
 
     func models(for kind: ProviderKind, baseURL: String) async throws -> [String] {
         var url = try ProviderURL.endpoint(baseURL, "models")
-        let key = try keychain.key(provider: kind.rawValue)
+        let key = kind == .ollama ? nil : try keychain.key(provider: kind.rawValue)
         var headers: [String: String] = [:]
         if kind == .anthropic {
             guard key != nil else { throw CleanupError(message: "Save an Anthropic API key first.") }

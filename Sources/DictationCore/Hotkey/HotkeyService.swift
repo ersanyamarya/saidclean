@@ -94,9 +94,15 @@ final class HotkeyService {
 
 final class CarbonHotkeyRegistrar: HotkeyRegistering {
     var onEvent: ((Bool) -> Void)?
+    /// Tells this registrar's shortcuts apart from another's.
+    private let signature: OSType
     private var references: [Int: EventHotKeyRef] = [:]
     private var nextID = 1
     private var handler: EventHandlerRef?
+
+    init(signature: OSType = 0x53444C4E) {  // "SDLN"
+        self.signature = signature
+    }
 
     func register(_ hotkey: Hotkey) throws -> Int {
         try installHandler()
@@ -105,7 +111,7 @@ final class CarbonHotkeyRegistrar: HotkeyRegistering {
         var reference: EventHotKeyRef?
         let status = RegisterEventHotKey(
             hotkey.keyCode, hotkey.modifiers,
-            EventHotKeyID(signature: 0x53444C4E, id: UInt32(id)),  // "SDLN"
+            EventHotKeyID(signature: signature, id: UInt32(id)),
             GetApplicationEventTarget(), 0, &reference
         )
         guard status == noErr, let reference else { throw HotkeyRegistrationError(status: status) }
@@ -127,11 +133,19 @@ final class CarbonHotkeyRegistrar: HotkeyRegistering {
             { _, event, context in
                 guard let context else { return OSStatus(eventNotHandledErr) }
                 let pressed = GetEventKind(event) == UInt32(kEventHotKeyPressed)
+                var pressedID = EventHotKeyID()
+                GetEventParameter(
+                    event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                    MemoryLayout<EventHotKeyID>.size, nil, &pressedID
+                )
+                let signature = pressedID.signature
                 // Carbon delivers application events on the main thread.
-                MainActor.assumeIsolated {
-                    Unmanaged<CarbonHotkeyRegistrar>.fromOpaque(context).takeUnretainedValue().onEvent?(pressed)
+                return MainActor.assumeIsolated {
+                    let registrar = Unmanaged<CarbonHotkeyRegistrar>.fromOpaque(context).takeUnretainedValue()
+                    guard signature == registrar.signature else { return OSStatus(eventNotHandledErr) }
+                    registrar.onEvent?(pressed)
+                    return noErr
                 }
-                return noErr
             },
             types.count, &types, Unmanaged.passUnretained(self).toOpaque(), &handler
         )

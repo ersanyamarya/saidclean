@@ -72,6 +72,45 @@ struct DictationControllerTests {
         #expect(overlay.levels.count == 40)
     }
 
+    @Test func escapeWhileListeningDeliversNothingButKeepsTheWords() async throws {
+        let controller = makeController()
+        controller.hotkeyPressed()
+        speech.sessions[0].send(.transcript("half a sentence"))
+        try await until { overlay.transcript == "half a sentence" }
+        controller.cancel()
+        #expect(controller.state == .finished(.cancelled))
+        #expect(overlay.states.last == .cancelled)
+        #expect(speech.sessions[0].cancelCount == 1)
+        try await until { history.saved.count == 1 }
+        #expect(history.saved.last?.errorMessage == "Cancelled")
+        #expect(delivery.delivered.isEmpty)
+        controller.hotkeyPressed()
+        #expect(controller.state == .listening)
+    }
+
+    @Test func escapeWhileCleaningStopsThePaste() async throws {
+        let controller = makeController()
+        cleaner.gate.close()
+        controller.hotkeyPressed()
+        speech.sessions[0].send(.transcript("do not paste"))
+        controller.hotkeyPressed()
+        speech.sessions[0].end()
+        try await until { log.entries.contains("clean") }
+        controller.cancel()
+        cleaner.gate.open()
+        try await until { history.saved.count == 2 }
+        #expect(history.saved.last?.errorMessage == "Cancelled")
+        #expect(delivery.delivered.isEmpty)
+        #expect(controller.state == .finished(.cancelled))
+    }
+
+    @Test func escapeDoesNothingWhenIdle() {
+        let controller = makeController()
+        controller.cancel()
+        #expect(controller.state == .idle)
+        #expect(log.entries.isEmpty)
+    }
+
     @Test func startsAgainAfterFinishing() async throws {
         let controller = makeController()
         try await dictate("one", with: controller)

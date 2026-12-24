@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsWindow: NSWindow?
+    private var onboardingWindow: NSWindow?
     private let permissions = PermissionsService(system: LivePermissionsSystem())
     private let overlay = OverlayController()
     private let speechAssets = SpeechAssetService()
@@ -27,15 +28,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         onPress: { [weak self] in self?.hotkeyPressed() },
         onRelease: { [weak self] in self?.dictation.hotkeyReleased() }
     )
+    private lazy var cancelHotkey = CancelHotkey(registrar: CarbonHotkeyRegistrar(signature: 0x53444C58)) { [weak self] in
+        self?.dictation.cancel()
+    }
     private let signposter = OSSignposter(subsystem: "com.sanyamarya.saidclean", category: "Latency")
     private let latencyLogger = Logger(subsystem: "com.sanyamarya.saidclean", category: "Latency")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         overlay.prepare()
         hotkeys.start()
+        dictation.onStateChange = { [weak self] state in
+            guard let self else { return }
+            cancelHotkey.setActive(state == .listening || state == .processing, heldModifiers: hotkeys.hotkey.modifiers)
+        }
         Task { await speechAssets.prepare() }
-        // With the icon hidden, opening the app would otherwise show nothing at all.
-        if UserDefaults.standard.bool(forKey: SettingsKeys.hideMenuBarIcon) {
+        if !UserDefaults.standard.bool(forKey: SettingsKeys.onboardingDone) {
+            showOnboarding()
+        } else if UserDefaults.standard.bool(forKey: SettingsKeys.hideMenuBarIcon) {
             showSettings()
         }
     }
@@ -73,12 +82,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.orderFrontRegardless()
     }
 
-    private func makeSettingsWindow() -> NSWindow {
-        let view = SettingsView(permissions: permissions, speechAssets: speechAssets, hotkeys: hotkeys, providers: providers, history: history) { [overlay] in
-            overlay.preview()
-        }
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "Saidclean Settings"
+    func showOnboarding() {
+        NSApp.mainMenu = MainMenu.make()
+        let window = onboardingWindow ?? makeWindow(
+            title: "Set Up Saidclean",
+            content: OnboardingView(permissions: permissions, speechAssets: speechAssets, hotkeys: hotkeys) { [weak self] in
+                self?.onboardingWindow?.close()
+            }
+        )
+        onboardingWindow = window
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+    }
+
+    private func makeWindow(title: String, content: some View) -> NSWindow {
+        let window = EditingWindow(contentViewController: NSHostingController(rootView: content))
+        window.title = title
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.delegate = self
@@ -86,9 +106,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return window
     }
 
+    private func makeSettingsWindow() -> NSWindow {
+        let view = SettingsView(permissions: permissions, speechAssets: speechAssets, hotkeys: hotkeys, providers: providers, history: history, showOnboarding: { [weak self] in
+            self?.showOnboarding()
+        }) { [overlay] in
+            overlay.preview()
+        }
+        return makeWindow(title: "Saidclean Settings", content: view)
+    }
+
     func windowWillClose(_ notification: Notification) {
         // Dropping the hosting view stops the permission polling.
-        settingsWindow?.contentViewController = nil
-        settingsWindow = nil
+        let window = notification.object as? NSWindow
+        window?.contentViewController = nil
+        if window === settingsWindow { settingsWindow = nil }
+        if window === onboardingWindow {
+            onboardingWindow = nil
+            // Closing counts as skipping: it can be reopened from Settings.
+            UserDefaults.standard.set(true, forKey: SettingsKeys.onboardingDone)
+        }
     }
 }

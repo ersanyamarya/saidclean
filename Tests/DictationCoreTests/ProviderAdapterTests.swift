@@ -79,6 +79,24 @@ struct AdapterHTTPTests {
         }
     }
 
+    @Test func ollamaPicksAnInstalledModelAndSendsNoKey() async throws {
+        let base = "https://\(UUID().uuidString.lowercased()).example.com"
+        let url = try #require(URL(string: base))
+        // One stubbed body serves both the model list and the completion.
+        StubServer.answer(url, with: .reply(200, #"{"data":[{"id":"nomic-embed"},{"id":"llama"}],"choices":[{"message":{"content":"Clean."}}]}"#))
+        let items = OneKey()
+        let keychain = KeychainStore(items: items)
+        try keychain.save(try APIKey("sk-test", for: url), provider: ProviderKind.openAICompatible.rawValue)
+        let client = ProviderHTTPClient(protocolClasses: [StubServer.self])
+        let processor = OllamaProcessor(
+            baseURL: base, model: "", catalog: ModelCatalog(keychain: keychain, client: client), client: client
+        )
+        #expect(try await processor.clean(rawTranscript: "raw", systemPrompt: "p", timeout: 2) == "Clean.")
+        let requests = StubServer.requests(to: url)
+        #expect(requests.count == 2)
+        #expect(requests.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == nil })
+    }
+
     @Test func listsModelsSorted() async throws {
         let base = "https://\(UUID().uuidString.lowercased()).example.com"
         let url = try #require(URL(string: base))

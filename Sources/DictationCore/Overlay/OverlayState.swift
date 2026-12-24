@@ -7,6 +7,7 @@ enum OverlayState: Equatable, Sendable {
     case fallback(String)
     /// The text is on the clipboard but did not reach the app.
     case notPasted(String)
+    case cancelled
     case error(String)
 
     /// Every state has words, so color is never the only signal.
@@ -18,7 +19,17 @@ enum OverlayState: Equatable, Sendable {
         case .success: "Done"
         case .fallback: "Not cleaned"
         case .notPasted: "Not pasted"
+        case .cancelled: "Cancelled"
         case .error: "Error"
+        }
+    }
+
+    var announcement: String? {
+        switch self {
+        case .listening, .processing: nil
+        case .noSpeech, .cancelled: title
+        case let .success(message), let .fallback(message), let .notPasted(message), let .error(message):
+            "\(title). \(message)"
         }
     }
 
@@ -28,6 +39,7 @@ enum OverlayState: Equatable, Sendable {
         case .success, .noSpeech: .seconds(1.5)
         case .fallback: .seconds(3)
         case .notPasted: .seconds(5)
+        case .cancelled: .seconds(1)
         case .listening, .processing, .error: nil
         }
     }

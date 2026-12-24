@@ -21,6 +21,8 @@ struct ProviderTab: View {
             }
             if kind == .onDevice {
                 OnDeviceSection()
+            } else if kind == .ollama {
+                OllamaSection(catalog: settings.catalog)
             } else {
                 // A new identity per provider, so fields and key status never carry over.
                 ServerSection(kind: kind, keychain: settings.keychain, catalog: settings.catalog).id(kind)
@@ -72,11 +74,12 @@ struct ProviderTab: View {
     }
 }
 
-private struct OnDeviceSection: View {
+struct OnDeviceSection: View {
+    var header = "On-device (Apple Intelligence)"
     @State private var status = OnDeviceProcessor.status
 
     var body: some View {
-        Section("On-device (Apple Intelligence)") {
+        Section(header) {
             Label(status.explanation,
                   systemImage: status == .available ? "checkmark.circle.fill" : "exclamationmark.circle")
                 .foregroundStyle(status == .available ? .green : .orange)
@@ -185,6 +188,70 @@ private struct ServerSection: View {
             keyError = nil
         } catch {
             keyError = error.localizedDescription
+        }
+    }
+}
+
+/// Looks for the server as soon as it is shown, so there is nothing to type in the usual case.
+private struct OllamaSection: View {
+    let catalog: ModelCatalog
+    @AppStorage(ProviderKind.ollama.baseURLKey) private var baseURL = ProviderKind.ollama.defaultBaseURL
+    @AppStorage(ProviderKind.ollama.modelKey) private var model = ""
+    @State private var detection = Detection.looking
+
+    private enum Detection: Equatable {
+        case looking
+        case found([String])
+        case missing(String)
+    }
+
+    var body: some View {
+        Section {
+            HStack {
+                status
+                Spacer()
+                Button("Detect Again") { Task { await detect() } }
+                    .disabled(detection == .looking)
+            }
+            if case let .found(models) = detection, !models.isEmpty {
+                Picker("Model", selection: $model) {
+                    ForEach(models, id: \.self) { Text($0).tag($0) }
+                }
+            }
+            TextField("Server", text: $baseURL)
+        } footer: {
+            Text("With a server on this Mac, your words never leave it.")
+                .foregroundStyle(.secondary)
+        }
+        // Runs again, dropping the old request, whenever the address changes.
+        .task(id: baseURL) { await detect() }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch detection {
+        case .looking:
+            ProgressView().controlSize(.small)
+        case let .found(models) where models.isEmpty:
+            Label("Running, but no models. Run: ollama pull llama3.2", systemImage: "exclamationmark.circle")
+                .foregroundStyle(.orange)
+        case let .found(models):
+            Label("Running, \(models.count) model\(models.count == 1 ? "" : "s")", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case let .missing(message):
+            Label(message, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+        }
+    }
+
+    private func detect() async {
+        detection = .looking
+        do {
+            let models = OllamaProcessor.usable(try await catalog.models(for: .ollama, baseURL: baseURL))
+            guard !Task.isCancelled else { return }
+            if let first = models.first, !models.contains(model) { model = first }
+            detection = .found(models)
+        } catch {
+            guard !Task.isCancelled else { return }
+            detection = .missing(OllamaProcessor.notRunning)
         }
     }
 }
