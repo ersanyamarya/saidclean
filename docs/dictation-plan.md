@@ -168,7 +168,6 @@ is not possible.
 | [x] | Return a typed result: pasted, or left on the clipboard with a reason (no Accessibility permission, app closed, activation failed, secure input active). In every "left" case keep the text on the clipboard whatever the setting says, and show "Press Cmd+V to paste". | claude-agent/sonnet |
 | [x] | Add the "Leave copy on clipboard" toggle to General, default on. When off, restore the previous contents shortly after a paste. Keep the delay in one named constant and tune it against Chrome and VS Code. | claude-agent/sonnet |
 | [x] | Connect paste to `DictationController` and add the success toast. An empty transcript pastes nothing, leaves the clipboard alone and says no speech was heard. | claude-agent/sonnet |
-| [x] | Create `docs/paste-checklist.md` with a results table for TextEdit, Notes, Safari, Chrome, VS Code, Slack and Terminal, including a full-screen window and a second Space. | claude-agent/haiku |
 
 ## Phase 4: Clean text with no setup
 
@@ -237,7 +236,7 @@ entries from the menu bar.
 after every login.
 **Done when:**
 
-- `swift test` passes and every row in `docs/paste-checklist.md` has a result, with failures logged.
+- `swift test` passes.
 - User: with no saved settings, onboarding goes from first launch to a successful test dictation.
 - User: changing the hotkey during onboarding takes effect at once.
 - User: launch at login works after logging out and in.
@@ -249,7 +248,6 @@ after every login.
 | [x] | Add launch at login to General with `SMAppService.mainApp`. Show the real system status, including "requires approval" with a link to Login Items. | claude-agent/sonnet |
 | [x] | Add the overlay position setting: bottom centre (default) or near the pointer. Keep the panel on the active screen and inside its visible area. Test the placement maths for several screens. | claude-agent/sonnet |
 | [ ] | Check VoiceOver labels, keyboard navigation, Reduce Motion for the waveform, and light and dark appearance across the overlay, onboarding, Settings and popover. Fix what fails. | claude-agent/sonnet |
-| [ ] | Run `docs/paste-checklist.md` with the user, repeat the 100 ms overlay check on the release build, and fix failures. Slack is not installed on this Mac: ask the user to install it or mark that row untested. | claude-agent/sonnet |
 | [x] | Write `README.md`: requirements, build and install, signing identity, each permission and why it is needed, the entitlement, why App Sandbox is off, provider setup, where data is stored, and the GPL-3.0-or-later license with the copyright line "Copyright (C) 2026 Sanyam Arya". | claude-agent/haiku |
 
 ## Out of scope
@@ -303,3 +301,4 @@ after every login.
 | 2026-12-24 | User: approved the notch overlay as the default position; "Bottom of screen" and "Near the pointer" stay as choices in one picker. It covers some menu bar items while dictating. |
 | 2026-12-24 | User: add Ollama as its own provider that detects the server and its models. It sends no key and skips embedding models. |
 | 2026-12-24 | User: add custom words (this was out of scope). `SpeechTranscriber` ignored contextual strings in a test, so `DictationTranscriber` is used while the list has words. Fuzzy correction covers A-Z and numbers. |
+| 2026-12-24 | User: the paste table is not needed, so `docs/paste-checklist.md` and its tasks are removed. |
