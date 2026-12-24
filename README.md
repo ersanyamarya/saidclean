@@ -33,22 +33,15 @@ the screen or near the pointer. It never takes focus from the app you are typing
 
 ## Install
 
-There is no download yet, so you build it yourself. You need:
+1. Download `Saidclean-<version>.dmg` from the [latest release](https://github.com/ersanyamarya/saidclean/releases/latest).
+2. Open it and drag Saidclean into Applications.
+3. Open Saidclean from Applications.
 
-- macOS 26 or later
-- Xcode with the Swift 6.2 toolchain
-- an "Apple Development" signing identity in your keychain
-- Apple Intelligence turned on for the default cleanup (without it, you get the raw transcript)
+You need a Mac with Apple silicon and macOS 26 or later. The default cleanup also needs Apple Intelligence turned on.
+Without it, you get the raw transcript.
 
-From the project folder:
-
-```sh
-scripts/build-app.sh --install
-open ~/Applications/Saidclean.app
-```
-
-A setup guide opens on first launch and covers permissions, Apple's speech files, the shortcut and a test dictation. If the
-build stops at signing, see [Building](docs/building.md#signing-identity).
+A setup guide opens on first launch and covers permissions, Apple's speech files, the shortcut and a test dictation. To
+build the app yourself instead, see [Building](docs/building.md).
 
 ## Use it
 
@@ -96,7 +89,7 @@ The screenshots use sample data.
 - [Providers](docs/providers.md): setup for each one, API keys and timeouts
 - [Privacy, permissions and data](docs/privacy.md): what is stored, where, and how to delete it
 - [Troubleshooting](docs/troubleshooting.md): shortcut, permission, paste and cleanup problems
-- [Building](docs/building.md): signing, tests, icons and images
+- [Building](docs/building.md): building from source, signing, the installer and images
 
 ## License
 

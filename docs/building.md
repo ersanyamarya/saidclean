@@ -25,6 +25,21 @@ Signing with the same identity every time keeps your permission grants.
 
 - `SIGN_IDENTITY=-` (ad-hoc) is refused.
 
+## Installer for other Macs
+
+`scripts/make-installer.sh` builds `build/Saidclean-<version>.dmg`, signs it with a Developer ID, and has Apple notarize it
+so it opens normally on any supported Mac. It needs a paid Apple Developer Program membership and this one-time setup:
+
+1. In Xcode → Settings → Apple Accounts → Manage Certificates, add a **Developer ID Application** certificate.
+2. Create an app-specific password at [account.apple.com](https://account.apple.com), then save it in your keychain:
+
+   ```sh
+   xcrun notarytool store-credentials saidclean
+   ```
+
+`scripts/make-installer.sh --test` builds the same disk image with your development identity and no notarization, to check
+the build only. The version comes from `Support/Info.plist`.
+
 ## Icons and README images
 
 - `scripts/icons/make-icons.sh` rebuilds the app icon and menu bar icon in `Support/`. Run it after changing the mark or

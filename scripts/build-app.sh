@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds, assembles and signs build/Saidclean.app.
 #   scripts/build-app.sh [--install]
+# SIGN_TIMESTAMP=1 adds the secure timestamp that notarization needs.
 # SIGN_IDENTITY picks the signing identity (name or SHA-1) when the keychain has more than one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -39,7 +40,9 @@ cp "$bin/Saidclean" "$app/Contents/MacOS/Saidclean"
 cp Support/Info.plist "$app/Contents/Info.plist"
 cp Support/Saidclean.icns Support/MenuBarIcon.png Support/MenuBarIcon@2x.png "$app/Contents/Resources/"
 
-codesign --force --options runtime --timestamp=none \
+timestamp=--timestamp=none
+[ -n "${SIGN_TIMESTAMP:-}" ] && timestamp=--timestamp
+codesign --force --options runtime "$timestamp" \
   --entitlements Support/Saidclean.entitlements --sign "$identity" "$app"
 codesign --verify --strict "$app"
 echo "built and signed $app"
