@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 
 @MainActor
@@ -6,11 +7,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     private let permissions = PermissionsService(system: LivePermissionsSystem())
     private let overlay = OverlayController()
+    private let speechAssets = SpeechAssetService()
+    private lazy var dictation = DictationController(speech: SpeechService(), overlay: overlay)
+    private lazy var hotkeys = HotkeyService(
+        registrar: CarbonHotkeyRegistrar(),
+        onPress: { [weak self] in self?.hotkeyPressed() },
+        onRelease: { [weak self] in self?.dictation.hotkeyReleased() }
+    )
+    private let signposter = OSSignposter(subsystem: "com.sanyamarya.saidclean", category: "Latency")
+    private let latencyLogger = Logger(subsystem: "com.sanyamarya.saidclean", category: "Latency")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        overlay.prepare()
+        hotkeys.start()
+        Task { await speechAssets.prepare() }
         // With the icon hidden, opening the app would otherwise show nothing at all.
         if UserDefaults.standard.bool(forKey: SettingsKeys.hideMenuBarIcon) {
             showSettings()
+        }
+    }
+
+    private func hotkeyPressed() {
+        dictation.hotkeyMode = UserDefaults.standard.bool(forKey: SettingsKeys.holdToTalk) ? .holdToTalk : .toggle
+        let wasListening = dictation.state == .listening
+        let interval = signposter.beginInterval("HotkeyToOverlay")
+        let start = ContinuousClock.now
+        dictation.hotkeyPressed()
+        overlay.flush()
+        signposter.endInterval("HotkeyToOverlay", interval)
+        if !wasListening, dictation.state == .listening {
+            let milliseconds = (ContinuousClock.now - start) / .milliseconds(1)
+            latencyLogger.notice("Overlay shown in \(milliseconds, format: .fixed(precision: 1), privacy: .public) ms")
         }
     }
 
@@ -33,7 +60,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func makeSettingsWindow() -> NSWindow {
-        let view = SettingsView(permissions: permissions) { [overlay] in overlay.preview() }
+        let view = SettingsView(permissions: permissions, speechAssets: speechAssets, hotkeys: hotkeys) { [overlay] in
+            overlay.preview()
+        }
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = "Saidclean Settings"
         window.styleMask = [.titled, .closable, .miniaturizable]

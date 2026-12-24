@@ -3,25 +3,44 @@ import SwiftUI
 
 struct SettingsView: View {
     let permissions: PermissionsService
+    let speechAssets: SpeechAssetService
+    let hotkeys: HotkeyService
     let previewOverlay: () -> Void
 
     var body: some View {
         TabView {
-            GeneralTab(previewOverlay: previewOverlay)
+            GeneralTab(hotkeys: hotkeys, previewOverlay: previewOverlay)
                 .tabItem { Label("General", systemImage: "gearshape") }
-            PermissionsTab(service: permissions)
+            PermissionsTab(service: permissions, speechAssets: speechAssets)
                 .tabItem { Label("Permissions", systemImage: "lock.shield") }
         }
-        .frame(width: 520, height: 320)
+        .frame(width: 520, height: 460)
     }
 }
 
 private struct GeneralTab: View {
     @AppStorage(SettingsKeys.hideMenuBarIcon) private var hideMenuBarIcon = false
+    @AppStorage(SettingsKeys.holdToTalk) private var holdToTalk = false
+    let hotkeys: HotkeyService
     let previewOverlay: () -> Void
 
     var body: some View {
         Form {
+            Section {
+                HotkeyRecorder(hotkeys: hotkeys)
+                Picker("Shortcut behaviour", selection: $holdToTalk) {
+                    Text("Press to start, press to stop").tag(false)
+                    Text("Hold to talk").tag(true)
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let error = hotkeys.errorMessage {
+                        Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    }
+                    Text("Launchers and AI apps often use ⌥Space, and macOS may not report the conflict.")
+                        .foregroundStyle(.secondary)
+                }
+            }
             Section {
                 Toggle("Hide Menu Bar Icon", isOn: $hideMenuBarIcon)
             } footer: {
@@ -41,11 +60,24 @@ private struct GeneralTab: View {
 
 private struct PermissionsTab: View {
     let service: PermissionsService
+    let speechAssets: SpeechAssetService
 
     var body: some View {
         Form {
             ForEach(PermissionKind.allCases, id: \.self) { kind in
                 row(kind)
+            }
+            Section("Speech files") {
+                HStack {
+                    Text(speechAssets.state.label)
+                    Spacer()
+                    if case let .downloading(fraction) = speechAssets.state {
+                        ProgressView(value: fraction).frame(width: 140)
+                    }
+                    if case .failed = speechAssets.state {
+                        Button("Retry") { Task { await speechAssets.prepare() } }
+                    }
+                }
             }
         }
         .formStyle(.grouped)

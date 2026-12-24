@@ -33,6 +33,7 @@ struct OverlayView: View {
         switch model.state {
         case .listening: Image(systemName: "circle.fill").font(.caption2).foregroundStyle(Theme.accent)
         case .processing: ProgressView().controlSize(.small)
+        case .noSpeech: Image(systemName: "mic.slash.fill").foregroundStyle(.secondary)
         case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         case .fallback: Image(systemName: "arrow.uturn.backward.circle.fill").foregroundStyle(.orange)
         case .error: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.accent)
@@ -47,7 +48,7 @@ struct OverlayView: View {
                 // The newest words matter, so truncate the start.
                 Text(transcript).lineLimit(3).truncationMode(.head)
             }
-        case .processing:
+        case .processing, .noSpeech:
             EmptyView()
         case let .success(message), let .fallback(message):
             Text(message)

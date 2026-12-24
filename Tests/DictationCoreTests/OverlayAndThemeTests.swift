@@ -17,6 +17,7 @@ struct OverlayTests {
     @Test func onlyConfirmationsDismissThemselves() {
         #expect(OverlayState.success("").autoDismissAfter != nil)
         #expect(OverlayState.fallback("").autoDismissAfter != nil)
+        #expect(OverlayState.noSpeech.autoDismissAfter != nil)
         #expect(OverlayState.error("").autoDismissAfter == nil)
         #expect(OverlayState.processing.autoDismissAfter == nil)
     }
