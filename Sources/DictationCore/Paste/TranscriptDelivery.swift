@@ -22,7 +22,7 @@ enum DeliveryResult: Equatable, Sendable {
     var message: String {
         switch self {
         case .pasted: "Pasted."
-        case .leftOnClipboard(.copyOnly): "Copied. Press Cmd+V to paste."
+        case let .leftOnClipboard(reason): "\(reason.explanation) Press Cmd+V to paste."
         }
     }
 }
@@ -31,6 +31,24 @@ enum DeliveryResult: Equatable, Sendable {
 enum ClipboardReason: Equatable, Sendable {
     /// This delivery never pastes.
     case copyOnly
+    case noAccessibility
+    case appClosed
+    case activationFailed
+    case secureInput
+    case keysHeld
+    case pasteFailed
+
+    var explanation: String {
+        switch self {
+        case .copyOnly: "Copied."
+        case .noAccessibility: "Allow Accessibility in Settings."
+        case .appClosed: "The app was closed."
+        case .activationFailed: "Could not switch back to the app."
+        case .secureInput: "A password field is active."
+        case .keysHeld: "Keys were still held down."
+        case .pasteFailed: "Could not paste."
+        }
+    }
 }
 
 enum DeliveryError: LocalizedError {

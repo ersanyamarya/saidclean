@@ -35,6 +35,7 @@ struct OverlayView: View {
         case .processing: ProgressView().controlSize(.small)
         case .noSpeech: Image(systemName: "mic.slash.fill").foregroundStyle(.secondary)
         case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .notPasted: Image(systemName: "doc.on.clipboard").foregroundStyle(.orange)
         case .fallback: Image(systemName: "arrow.uturn.backward.circle.fill").foregroundStyle(.orange)
         case .error: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.accent)
         }
@@ -50,7 +51,7 @@ struct OverlayView: View {
             }
         case .processing, .noSpeech:
             EmptyView()
-        case let .success(message), let .fallback(message):
+        case let .success(message), let .fallback(message), let .notPasted(message):
             Text(message)
         case let .error(message):
             Text(message).fixedSize(horizontal: false, vertical: true)

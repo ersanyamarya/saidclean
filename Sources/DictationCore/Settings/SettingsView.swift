@@ -14,12 +14,13 @@ struct SettingsView: View {
             PermissionsTab(service: permissions, speechAssets: speechAssets)
                 .tabItem { Label("Permissions", systemImage: "lock.shield") }
         }
-        .frame(width: 520, height: 460)
+        .frame(width: 520, height: 560)
     }
 }
 
 private struct GeneralTab: View {
     @AppStorage(SettingsKeys.hideMenuBarIcon) private var hideMenuBarIcon = false
+    @AppStorage(SettingsKeys.leaveCopyOnClipboard) private var leaveCopy = true
     @AppStorage(SettingsKeys.holdToTalk) private var holdToTalk = false
     let hotkeys: HotkeyService
     let previewOverlay: () -> Void
@@ -40,6 +41,12 @@ private struct GeneralTab: View {
                     Text("Launchers and AI apps often use ⌥Space, and macOS may not report the conflict.")
                         .foregroundStyle(.secondary)
                 }
+            }
+            Section {
+                Toggle("Leave copy on clipboard", isOn: $leaveCopy)
+            } footer: {
+                Text("When off, what you had copied before comes back after pasting.")
+                    .foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Hide Menu Bar Icon", isOn: $hideMenuBarIcon)

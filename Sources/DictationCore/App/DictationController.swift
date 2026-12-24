@@ -186,9 +186,11 @@ final class DictationController {
                 fail("\(speechError.localizedDescription) Text so far: \(result.message)", transcript: text)
             } else {
                 state = .finished(.delivered(result, cleanupFailure: cleanupFailure))
-                overlay.show(cleanupFailure == nil
-                    ? .success(result.message)
-                    : .fallback("Used raw transcript. \(result.message)"))
+                let message = cleanupFailure == nil ? result.message : "Used raw transcript. \(result.message)"
+                switch result {
+                case let .leftOnClipboard(reason) where reason != .copyOnly: overlay.show(.notPasted(message))
+                default: overlay.show(cleanupFailure == nil ? .success(message) : .fallback(message))
+                }
             }
         } catch {
             entry.errorMessage = error.localizedDescription

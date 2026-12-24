@@ -8,7 +8,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let permissions = PermissionsService(system: LivePermissionsSystem())
     private let overlay = OverlayController()
     private let speechAssets = SpeechAssetService()
-    private lazy var dictation = DictationController(speech: SpeechService(), overlay: overlay)
+    private lazy var dictation = DictationController(
+        speech: SpeechService(),
+        overlay: overlay,
+        delivery: PasteService(keepsCopy: {
+            UserDefaults.standard.object(forKey: SettingsKeys.leaveCopyOnClipboard) as? Bool ?? true
+        })
+    )
     private lazy var hotkeys = HotkeyService(
         registrar: CarbonHotkeyRegistrar(),
         onPress: { [weak self] in self?.hotkeyPressed() },

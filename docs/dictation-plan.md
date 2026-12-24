@@ -163,12 +163,12 @@ is not possible.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build `ClipboardService`: save every item and type on the pasteboard, write the text, and restore the saved contents later only if `changeCount` shows nothing else has written since. Test against a uniquely named pasteboard. | claude-agent/sonnet |
-| [ ] | Build `PasteService`: remember the frontmost app when recording starts; on delivery check that it is still running, activate it only if it is not frontmost, wait briefly for activation, then post Cmd+V with `CGEvent`. Wait for the user's hotkey modifiers to be released first, so Option does not alter the shortcut. | claude-agent/sonnet |
-| [ ] | Return a typed result: pasted, or left on the clipboard with a reason (no Accessibility permission, app closed, activation failed, secure input active). In every "left" case keep the text on the clipboard whatever the setting says, and show "Press Cmd+V to paste". | claude-agent/sonnet |
-| [ ] | Add the "Leave copy on clipboard" toggle to General, default on. When off, restore the previous contents shortly after a paste. Keep the delay in one named constant and tune it against Chrome and VS Code. | claude-agent/sonnet |
-| [ ] | Connect paste to `DictationController` and add the success toast. An empty transcript pastes nothing, leaves the clipboard alone and says no speech was heard. | claude-agent/sonnet |
-| [ ] | Create `docs/paste-checklist.md` with a results table for TextEdit, Notes, Safari, Chrome, VS Code, Slack and Terminal, including a full-screen window and a second Space. | claude-agent/haiku |
+| [x] | Build `ClipboardService`: save every item and type on the pasteboard, write the text, and restore the saved contents later only if `changeCount` shows nothing else has written since. Test against a uniquely named pasteboard. | claude-agent/sonnet |
+| [x] | Build `PasteService`: remember the frontmost app when recording starts; on delivery check that it is still running, activate it only if it is not frontmost, wait briefly for activation, then post Cmd+V with `CGEvent`. Wait for the user's hotkey modifiers to be released first, so Option does not alter the shortcut. | claude-agent/sonnet |
+| [x] | Return a typed result: pasted, or left on the clipboard with a reason (no Accessibility permission, app closed, activation failed, secure input active). In every "left" case keep the text on the clipboard whatever the setting says, and show "Press Cmd+V to paste". | claude-agent/sonnet |
+| [x] | Add the "Leave copy on clipboard" toggle to General, default on. When off, restore the previous contents shortly after a paste. Keep the delay in one named constant and tune it against Chrome and VS Code. | claude-agent/sonnet |
+| [x] | Connect paste to `DictationController` and add the success toast. An empty transcript pastes nothing, leaves the clipboard alone and says no speech was heard. | claude-agent/sonnet |
+| [x] | Create `docs/paste-checklist.md` with a results table for TextEdit, Notes, Safari, Chrome, VS Code, Slack and Terminal, including a full-screen window and a second Space. | claude-agent/haiku |
 
 ## Phase 4: Clean text with no setup
 
@@ -287,3 +287,4 @@ after every login.
 | 2026-12-24 | User: the logo is the quote-marks mark, `docs/brand/mark.svg`. |
 | 2026-12-24 | Phase 1: the app declares an empty `Settings` scene next to `MenuBarExtra`, so hiding the icon cannot quit it. With the icon hidden, launch also opens Settings. |
 | 2026-12-24 | Phase 2: the user confirmed dictation works. Speech Recognition was granted at the time, so whether it is needed is still unchecked. Dictation does not check it. |
+| 2026-12-24 | Phase 3: the key code for V is looked up in the current keyboard layout, so paste works on layouts such as Dvorak. A new "Not pasted" overlay state stays for 5 s. |
