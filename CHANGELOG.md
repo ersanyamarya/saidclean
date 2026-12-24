@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- Workflow modes: a second prompt rewrites your cleaned text before it is pasted. Pick the mode in the menu bar.
+- Five built-in workflows: Prompt booster, Email writer, To-do list, Translate to German and Make it shorter.
+- A Settings → Workflows tab to edit them or add your own, each with its own provider and model.
+- History keeps the workflow result next to the raw and cleaned text.
+
+### Known limits
+
+- The prompt booster gives weak results on Apple's on-device model: it can do what you asked instead of improving the
+  request, or invent details. Choose a larger model for it.
+
 ## 0.2.0
 
 ### Added
