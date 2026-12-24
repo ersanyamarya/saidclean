@@ -8,6 +8,7 @@ final class OverlayModel {
     /// Set when the overlay hangs from the top of the screen.
     var island: IslandMetrics?
     var isExpanded = false
+    var mode: String?
 }
 
 struct OverlayView: View {
@@ -36,7 +37,7 @@ struct OverlayView: View {
     private var header: some View {
         HStack(spacing: 6) {
             icon
-            Text(model.state.title).font(.headline)
+            Text(model.state.title(mode: model.mode)).font(.headline)
         }
     }
 

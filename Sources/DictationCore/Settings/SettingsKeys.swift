@@ -5,6 +5,8 @@ enum SettingsKeys {
     static let leaveCopyOnClipboard = "leaveCopyOnClipboard"
     static let cleanupPrompt = "cleanupPrompt"
     static let promptChoice = "promptChoice"
+    static let workflows = "workflows"
+    static let workflowMode = "workflowMode"
     static let cleanupTimeout = "cleanupTimeout"
     static let provider = "provider"
     static let historyLimit = "historyLimit"

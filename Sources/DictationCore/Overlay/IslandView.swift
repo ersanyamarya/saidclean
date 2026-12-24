@@ -80,7 +80,7 @@ struct IslandView: View {
     private var leading: some View {
         HStack(spacing: 6) {
             icon
-            Text(model.state.title).fontWeight(.semibold)
+            Text(model.state.title(mode: model.mode)).fontWeight(.semibold)
         }
     }
 

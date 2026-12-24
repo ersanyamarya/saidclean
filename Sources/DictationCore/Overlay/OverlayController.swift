@@ -15,6 +15,10 @@ final class OverlayController {
         panel = panel ?? makePanel()
     }
 
+    func setMode(_ name: String?) {
+        model.mode = name
+    }
+
     /// Real content always wins over a running preview.
     func show(_ state: OverlayState) {
         previewing?.cancel()
@@ -77,6 +81,7 @@ final class OverlayController {
     func preview() {
         previewing?.cancel()
         dismiss()
+        model.mode = nil
         previewing = Task { [weak self] in
             do {
                 try await Task.sleep(for: .seconds(3))

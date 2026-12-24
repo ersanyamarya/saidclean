@@ -24,6 +24,16 @@ enum OverlayState: Equatable, Sendable {
         }
     }
 
+    /// In a workflow mode, its name replaces the title until the result is shown.
+    func title(mode: String?) -> String {
+        guard let mode, !mode.isEmpty else { return title }
+        return switch self {
+        case .listening: mode
+        case .processing: "\(mode)…"
+        default: title
+        }
+    }
+
     var announcement: String? {
         switch self {
         case .listening, .processing: nil

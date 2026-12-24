@@ -30,7 +30,7 @@ enum OnDeviceStatus: Equatable, Sendable {
 }
 
 /// Apple's on-device model. The default provider: no key and no setup.
-final class OnDeviceProcessor: TranscriptPostProcessor, @unchecked Sendable {
+final class OnDeviceProcessor: TranscriptPostProcessor, TextModel, @unchecked Sendable {
     /// The default guardrails refuse ordinary dictation that mentions sensitive topics, although cleanup only
     /// rewrites what the speaker said.
     private static let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
@@ -58,13 +58,17 @@ final class OnDeviceProcessor: TranscriptPostProcessor, @unchecked Sendable {
     }
 
     func clean(rawTranscript: String, systemPrompt: String, timeout: TimeInterval) async throws -> String {
+        try await reply(to: CleanupPrompt.exampleRequest(for: rawTranscript), instructions: systemPrompt, timeout: timeout)
+    }
+
+    func reply(to input: String, instructions: String, timeout: TimeInterval) async throws -> String {
         let status = Self.status
         guard status == .available else { throw ProviderUnavailable(message: status.explanation) }
-        let session = takeSession(systemPrompt: systemPrompt)
+        let session = takeSession(systemPrompt: instructions)
         let text: String
         do {
             let response = try await session.respond(
-                to: CleanupPrompt.exampleRequest(for: rawTranscript),
+                to: input,
                 options: GenerationOptions(samplingMode: .greedy)
             )
             text = CleanupPrompt.unwrap(response.content)

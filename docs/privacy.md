@@ -3,6 +3,9 @@
 With the default provider, nothing you say leaves your Mac. With a cloud provider, the raw transcript and the cleanup
 prompt are sent to it. See [Providers](providers.md).
 
+A workflow mode sends the cleaned text and the workflow's prompt to the provider chosen for that workflow, which can
+differ from the cleanup provider.
+
 ## Permissions
 
 Each permission is listed in Settings → Permissions, with a request button and a link to its System Settings pane.

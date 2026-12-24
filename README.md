@@ -60,6 +60,21 @@ Say "I need three things, first milk, second eggs, third bread" and you get a nu
 marks. In Settings → Prompt you can switch to the shorter Standard prompt or write your own. The small on-device model
 doesn't get every case right.
 
+### Workflow modes
+
+A workflow rewrites your cleaned text before it is pasted. Pick one as the **Mode** in the menu bar:
+
+| Mode | What you get |
+|---|---|
+| Prompt booster | Your rough request as a clearer prompt for an AI model |
+| Email writer | A subject line and a polite email |
+| To-do list | One action per line |
+| Translate to German | Your words in German |
+| Make it shorter | The main points only |
+
+Edit them or add your own in Settings → Workflows, each with its own provider and model. Apple's on-device model is too weak
+for the prompt booster, so choose a larger model for that one.
+
 ### History keeps both versions
 
 Every dictation is saved on your Mac with the raw and the cleaned text, so you can always go back to what you said.

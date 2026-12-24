@@ -30,7 +30,7 @@ struct ReadmeScreenshots {
         let dictation = DictationController(speech: NoSpeech(), overlay: OverlayController())
 
         for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-            for (tab, name) in [(2, "words"), (4, "history")] {
+            for (tab, name) in [(2, "words"), (5, "history")] {
                 let view = SettingsView(
                     permissions: PermissionsService(system: Granted()), speechAssets: speechAssets, hotkeys: hotkeys,
                     providers: ProviderSettings(), history: history, showOnboarding: {}, previewOverlay: {}

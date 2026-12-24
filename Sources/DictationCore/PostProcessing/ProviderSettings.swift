@@ -50,12 +50,41 @@ final class ProviderSettings: Sendable {
     }
 
     func configuration() -> CleanupRunner.Configuration {
-        let defaults = UserDefaults.standard
         let kind = kind
+        return CleanupRunner.Configuration(
+            processor: model(for: kind),
+            providerName: kind.title,
+            systemPrompt: systemPrompt,
+            timeout: UserDefaults.standard.object(forKey: SettingsKeys.cleanupTimeout) as? Double
+                ?? CleanupRunner.defaultTimeout
+        )
+    }
+
+    /// The workflow picked as the mode, or nil when it is off.
+    func activeWorkflow() -> ActiveWorkflow? {
+        let defaults = UserDefaults.standard
+        let mode = defaults.string(forKey: SettingsKeys.workflowMode)
+        let workflows = Workflow.decode(defaults.data(forKey: SettingsKeys.workflows) ?? Data())
+        guard let workflow = workflows.first(where: { $0.id.uuidString == mode }) else { return nil }
+        let chosen = workflow.model.trimmingCharacters(in: .whitespaces)
+        let configuration = CleanupRunner.Configuration(
+            processor: WorkflowProcessor(model: model(for: workflow.kind, named: chosen.isEmpty ? nil : chosen)),
+            providerName: workflow.kind.title,
+            systemPrompt: workflow.prompt,
+            timeout: Workflow.timeout
+        )
+        return ActiveWorkflow(name: workflow.name) { text in
+            await CleanupRunner { configuration }.clean(text)
+        }
+    }
+
+    /// The server address and API key are the ones saved for the provider. `name` overrides its saved model.
+    private func model(for kind: ProviderKind, named name: String? = nil) -> any TranscriptPostProcessor & TextModel {
+        let defaults = UserDefaults.standard
         let baseURL = defaults.string(forKey: kind.baseURLKey) ?? kind.defaultBaseURL
-        let model = (defaults.string(forKey: kind.modelKey) ?? kind.defaultModel)
+        let model = (name ?? defaults.string(forKey: kind.modelKey) ?? kind.defaultModel)
             .trimmingCharacters(in: .whitespaces)
-        let processor: any TranscriptPostProcessor = switch kind {
+        return switch kind {
         case .onDevice: onDevice
         case .ollama:
             OllamaProcessor(baseURL: baseURL, model: model, catalog: catalog, client: client)
@@ -64,12 +93,6 @@ final class ProviderSettings: Sendable {
         case .anthropic:
             AnthropicProcessor(baseURL: baseURL, model: model, keychain: keychain, client: client)
         }
-        return CleanupRunner.Configuration(
-            processor: processor,
-            providerName: kind.title,
-            systemPrompt: systemPrompt,
-            timeout: defaults.object(forKey: SettingsKeys.cleanupTimeout) as? Double ?? CleanupRunner.defaultTimeout
-        )
     }
 
     func prewarm() {

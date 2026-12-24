@@ -20,6 +20,8 @@ struct SettingsView: View {
                 .tabItem { Label("Words", systemImage: "character.book.closed") }
             PromptTab()
                 .tabItem { Label("Prompt", systemImage: "text.quote") }
+            WorkflowsTab(providers: providers)
+                .tabItem { Label("Workflows", systemImage: "arrow.triangle.branch") }
             HistoryTab(history: history)
                 .tabItem { Label("History", systemImage: "clock") }
             PermissionsTab(service: permissions, speechAssets: speechAssets)

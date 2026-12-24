@@ -32,6 +32,12 @@ enum DictationError: LocalizedError {
 @MainActor
 protocol DictationOverlay {
     func show(_ state: OverlayState)
+    /// The workflow mode to name while listening and processing.
+    func setMode(_ name: String?)
+}
+
+extension DictationOverlay {
+    func setMode(_ name: String?) {}
 }
 
 extension OverlayController: DictationOverlay {}
@@ -60,6 +66,7 @@ final class DictationController {
     private let cleaner: any TranscriptCleaning
     private let history: any TranscriptHistory
     private let finishTimeout: Duration
+    private let workflow: @MainActor () -> ActiveWorkflow?
     private let logger = Logger(subsystem: "com.sanyamarya.saidclean", category: "Dictation")
 
     /// `finishTimeout` is how long to wait for the last words after stopping. Each new result restarts it.
@@ -69,7 +76,8 @@ final class DictationController {
         delivery: any TranscriptDelivery = ClipboardDelivery(),
         cleaner: any TranscriptCleaning = NoCleanup(),
         history: any TranscriptHistory = NoHistory(),
-        finishTimeout: Duration = .seconds(10)
+        finishTimeout: Duration = .seconds(10),
+        workflow: @escaping @MainActor () -> ActiveWorkflow? = { nil }
     ) {
         self.speech = speech
         self.overlay = overlay
@@ -77,6 +85,7 @@ final class DictationController {
         self.cleaner = cleaner
         self.history = history
         self.finishTimeout = finishTimeout
+        self.workflow = workflow
     }
 
     func hotkeyPressed() {
@@ -121,10 +130,13 @@ final class DictationController {
         let target = delivery.currentTarget()
         let levels = [Float](repeating: 0, count: 40)
         state = .listening
+        let workflow = workflow()
+        overlay.setMode(workflow?.name)
         // Before audio, so the overlay never waits for the microphone.
         overlay.show(.listening(transcript: "", levels: levels))
 
         let session = Session(speech: speech.startSession(), target: target, levels: levels)
+        session.workflow = workflow
         self.session = session
         session.listening = Task {
             do {
@@ -209,6 +221,20 @@ final class DictationController {
             entry.providerName = provider
             cleanupFailure = failure
         }
+        var workflowFailure: String?
+        // Checked first, so nothing is sent to a workflow's model after Esc.
+        if cleaning === session, let workflow = session.workflow {
+            entry.workflowName = workflow.name
+            switch await workflow.run(text) {
+            case .skipped:
+                break
+            case let .cleaned(rewritten, _):
+                text = rewritten
+                entry.workflowOutput = rewritten
+            case let .usedRaw(failure, _):
+                workflowFailure = "\(workflow.name) failed: \(failure.message)"
+            }
+        }
         guard cleaning === session else {
             entry.errorMessage = HistoryEntry.cancelledMessage
             await save(entry)
@@ -216,7 +242,7 @@ final class DictationController {
         }
         cleaning = nil
         entry.didFallbackToRaw = cleanupFailure != nil
-        entry.errorMessage = speechError?.localizedDescription ?? cleanupFailure?.message
+        entry.errorMessage = speechError?.localizedDescription ?? workflowFailure ?? cleanupFailure?.message
 
         do {
             let result = try await delivery.deliver(text, to: session.target)
@@ -224,10 +250,14 @@ final class DictationController {
                 fail("\(speechError.localizedDescription) Text so far: \(result.message)", transcript: text)
             } else {
                 state = .finished(.delivered(result, cleanupFailure: cleanupFailure))
-                let message = cleanupFailure == nil ? result.message : "Used raw transcript. \(result.message)"
+                var message = cleanupFailure == nil ? result.message : "Used raw transcript. \(result.message)"
+                if let workflow = session.workflow, workflowFailure != nil {
+                    message = "\(workflow.name) failed. \(message)"
+                }
+                let complete = cleanupFailure == nil && workflowFailure == nil
                 switch result {
                 case let .leftOnClipboard(reason) where reason != .copyOnly: overlay.show(.notPasted(message))
-                default: overlay.show(cleanupFailure == nil ? .success(message) : .fallback(message))
+                default: overlay.show(complete ? .success(message) : .fallback(message))
                 }
             }
         } catch {
@@ -264,6 +294,7 @@ private final class Session {
     let startedAt = Date.now
     var transcript = ""
     var levels: [Float]
+    var workflow: ActiveWorkflow?
     var listening: Task<Void, Never>?
     var deadline: Task<Void, Never>?
 

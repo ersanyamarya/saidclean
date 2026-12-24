@@ -1,7 +1,7 @@
 import Foundation
 
 /// A local Ollama server, through its OpenAI-compatible endpoint. No key.
-struct OllamaProcessor: TranscriptPostProcessor {
+struct OllamaProcessor: TranscriptPostProcessor, TextModel {
     static let notRunning = "Ollama is not reachable. Start it with: ollama serve"
 
     let baseURL: String
@@ -15,6 +15,15 @@ struct OllamaProcessor: TranscriptPostProcessor {
     }
 
     func clean(rawTranscript: String, systemPrompt: String, timeout: TimeInterval) async throws -> String {
+        try await server(timeout: timeout)
+            .clean(rawTranscript: rawTranscript, systemPrompt: systemPrompt, timeout: timeout)
+    }
+
+    func reply(to message: String, instructions: String, timeout: TimeInterval) async throws -> String {
+        try await server(timeout: timeout).reply(to: message, instructions: instructions, timeout: timeout)
+    }
+
+    private func server(timeout: TimeInterval) async throws -> OpenAICompatibleProcessor {
         // Chosen from the menu before Settings was ever opened: use what is installed.
         var chosen = model
         if chosen.isEmpty {
@@ -24,8 +33,8 @@ struct OllamaProcessor: TranscriptPostProcessor {
             }
             chosen = first
         }
-        return try await OpenAICompatibleProcessor(
+        return OpenAICompatibleProcessor(
             baseURL: baseURL, model: chosen, keychain: catalog.keychain, client: client, usesKey: false
-        ).clean(rawTranscript: rawTranscript, systemPrompt: systemPrompt, timeout: timeout)
+        )
     }
 }

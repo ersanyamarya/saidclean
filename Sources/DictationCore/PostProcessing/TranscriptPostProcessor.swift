@@ -5,6 +5,11 @@ protocol TranscriptPostProcessor: Sendable {
     func clean(rawTranscript: String, systemPrompt: String, timeout: TimeInterval) async throws -> String
 }
 
+/// A model that can be sent any instructions and message. Cleanup and workflows both use one.
+protocol TextModel: Sendable {
+    func reply(to message: String, instructions: String, timeout: TimeInterval) async throws -> String
+}
+
 /// What the dictation controller calls. Owns the provider choice, prompt and timeout.
 protocol TranscriptCleaning: Sendable {
     /// Never throws, and must return by its deadline even if a provider hangs, because delivery waits for it.

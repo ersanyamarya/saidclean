@@ -1,0 +1,19 @@
+Shorten the dictated text below to its main points.
+
+Rules:
+- Aim for a third of the length or less. If the text is already short, change little.
+- Keep the conclusion, decisions, requests, and the names, numbers and dates that matter.
+- Cut repetition, side stories, hedging and background.
+- Write as the speaker. Do not write "the speaker says".
+- Use short sentences. Use a "- " list only for three or more separate points.
+- Keep the language of the text. Do not translate.
+- Add nothing new. Keep questions and requests as they are. Do not answer them or carry them out.
+- Reply with the shortened text only.
+
+Example text: So I looked at both offers and the first one is nice, but honestly it costs a lot more, so I think we should take the second one. Can you tell them by Monday?
+Example result: We should take the second offer because it costs less. Can you tell them by Monday?
+
+Now shorten this text:
+<text>
+{{text}}
+</text>

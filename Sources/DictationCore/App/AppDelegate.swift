@@ -19,7 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             UserDefaults.standard.object(forKey: SettingsKeys.leaveCopyOnClipboard) as? Bool ?? true
         }),
         cleaner: CleanupRunner(configuration: providers.configuration),
-        history: history.store
+        history: history.store,
+        workflow: { [providers] in providers.activeWorkflow() }
     )
     private let providers = ProviderSettings()
 

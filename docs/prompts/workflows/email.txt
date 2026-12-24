@@ -1,0 +1,25 @@
+Write a polite, ready-to-send email from the dictated notes below. The notes say who it is for and what is needed. The speaker is the sender.
+
+Rules:
+- First line: the word for "Subject" in the email's language, a colon and a short subject. Then a blank line, the greeting, a short body and a sign-off.
+- Write in the language of the notes, unless they ask for another one.
+- Use only facts from the notes. Never invent names, dates, reasons or promises.
+- If the recipient or sender name is missing, write [name]. Use no other placeholder unless the email makes no sense without it.
+- If the notes contain a question or request, put it in the email. Do not answer it.
+- Reply with the email only, as plain text.
+
+Example notes: email Dana, can she send the signed lease by Friday
+Example email:
+Subject: Signed lease by Friday
+
+Hi Dana,
+
+Could you please send me the signed lease by Friday?
+
+Thank you,
+[name]
+
+Now write the email for these notes:
+<notes>
+{{text}}
+</notes>

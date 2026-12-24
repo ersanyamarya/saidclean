@@ -19,7 +19,7 @@ struct ChatMessage: Codable, Equatable {
 }
 
 /// OpenAI, Ollama, LM Studio, OpenRouter, vLLM and anything else with a chat completions endpoint.
-struct OpenAICompatibleProcessor: TranscriptPostProcessor {
+struct OpenAICompatibleProcessor: TranscriptPostProcessor, TextModel {
     struct Request: Encodable {
         let model: String
         let messages: [ChatMessage]
@@ -41,12 +41,16 @@ struct OpenAICompatibleProcessor: TranscriptPostProcessor {
     var usesKey = true
 
     func clean(rawTranscript: String, systemPrompt: String, timeout: TimeInterval) async throws -> String {
+        try await reply(to: CleanupPrompt.request(for: rawTranscript), instructions: systemPrompt, timeout: timeout)
+    }
+
+    func reply(to message: String, instructions: String, timeout: TimeInterval) async throws -> String {
         guard !model.isEmpty else { throw CleanupError(message: "Enter a model name in Settings → Provider.") }
         let url = try ProviderURL.endpoint(baseURL, "chat/completions")
         // No temperature: some models reject anything but their default.
         let body = Request(model: model, messages: [
-            ChatMessage(role: "system", content: systemPrompt),
-            ChatMessage(role: "user", content: CleanupPrompt.request(for: rawTranscript)),
+            ChatMessage(role: "system", content: instructions),
+            ChatMessage(role: "user", content: message),
         ])
         let key = usesKey ? try keychain.key(provider: ProviderKind.openAICompatible.rawValue) : nil
         let reply: Reply = try await client.post(body, to: url, key: key, in: .bearer, timeout: timeout)

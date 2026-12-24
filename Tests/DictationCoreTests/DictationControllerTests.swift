@@ -10,6 +10,7 @@ struct DictationControllerTests {
     private let delivery: FakeDelivery
     private let cleaner: FakeCleaner
     private let history: FakeHistory
+    private let mode = Mode()
 
     init() {
         speech = FakeSpeech(log: log)
@@ -22,11 +23,61 @@ struct DictationControllerTests {
     private func makeController(finishTimeout: Duration = .seconds(60)) -> DictationController {
         DictationController(
             speech: speech, overlay: overlay, delivery: delivery, cleaner: cleaner, history: history,
-            finishTimeout: finishTimeout
+            finishTimeout: finishTimeout, workflow: { [mode] in mode.workflow }
         )
     }
 
     private let copied = DictationState.finished(.delivered(.leftOnClipboard(.copyOnly), cleanupFailure: nil))
+
+    // MARK: Workflows
+
+    private func dictate(_ controller: DictationController) throws {
+        controller.hotkeyPressed()
+        let session = try #require(speech.sessions.last)
+        session.send(.transcript("hello"))
+        controller.hotkeyPressed()
+        session.end()
+    }
+
+    @Test func aWorkflowRewritesTheCleanedTextBeforeItIsDelivered() async throws {
+        cleaner.outcome = .cleaned("Hello.", provider: "c")
+        mode.workflow = ActiveWorkflow(name: "Shout") { .cleaned($0.uppercased(), provider: "w") }
+        let controller = makeController()
+        try dictate(controller)
+        try await until { controller.state == copied }
+        #expect(delivery.delivered == ["HELLO."])
+        #expect(history.saved.last?.cleanedTranscript == "Hello.")
+        #expect(history.saved.last?.workflowOutput == "HELLO.")
+    }
+
+    @Test func aFailedWorkflowDeliversTheCleanedText() async throws {
+        cleaner.outcome = .cleaned("Hello.", provider: "c")
+        mode.workflow = ActiveWorkflow(name: "Shout") { _ in .usedRaw(.timedOut, provider: "w") }
+        let controller = makeController()
+        try dictate(controller)
+        try await until { controller.state == copied }
+        #expect(delivery.delivered == ["Hello."])
+        #expect(overlay.states.last == .fallback("Shout failed. Copied. Press Cmd+V to paste."))
+        #expect(history.saved.last?.errorMessage == "Shout failed: Cleanup took too long.")
+        #expect(history.saved.last?.status == "Workflow failed")
+    }
+
+    @Test func escapeWhileCleaningNeverStartsTheWorkflow() async throws {
+        let ran = Mode()
+        mode.workflow = ActiveWorkflow(name: "Shout") { [ran] text in
+            await MainActor.run { ran.count += 1 }
+            return .cleaned(text, provider: "w")
+        }
+        cleaner.gate.close()
+        let controller = makeController()
+        try dictate(controller)
+        try await until { log.entries.contains("clean") }
+        controller.cancel()
+        cleaner.gate.open()
+        try await until { history.saved.last?.errorMessage == HistoryEntry.cancelledMessage }
+        #expect(ran.count == 0)
+        #expect(delivery.delivered.isEmpty)
+    }
 
     // MARK: Transitions
 
@@ -382,6 +433,12 @@ private final class Gate {
     func pass() async {
         if !isOpen { await withCheckedContinuation { waiting = $0 } }
     }
+}
+
+@MainActor
+private final class Mode {
+    var workflow: ActiveWorkflow?
+    var count = 0
 }
 
 private struct FakeError: LocalizedError {

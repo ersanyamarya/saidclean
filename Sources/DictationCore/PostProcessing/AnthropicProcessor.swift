@@ -1,7 +1,7 @@
 import Foundation
 
 /// The Anthropic Messages API.
-struct AnthropicProcessor: TranscriptPostProcessor {
+struct AnthropicProcessor: TranscriptPostProcessor, TextModel {
     static let apiVersion = "2023-06-01"
 
     struct Request: Encodable {
@@ -36,6 +36,10 @@ struct AnthropicProcessor: TranscriptPostProcessor {
     let client: ProviderHTTPClient
 
     func clean(rawTranscript: String, systemPrompt: String, timeout: TimeInterval) async throws -> String {
+        try await reply(to: CleanupPrompt.request(for: rawTranscript), instructions: systemPrompt, timeout: timeout)
+    }
+
+    func reply(to message: String, instructions: String, timeout: TimeInterval) async throws -> String {
         guard !model.isEmpty else { throw CleanupError(message: "Enter a model name in Settings → Provider.") }
         guard let key = try keychain.key(provider: ProviderKind.anthropic.rawValue) else {
             throw CleanupError(message: "Save an Anthropic API key in Settings → Provider.")
@@ -44,8 +48,8 @@ struct AnthropicProcessor: TranscriptPostProcessor {
         let body = Request(
             model: model,
             maxTokens: 4096,
-            system: systemPrompt,
-            messages: [ChatMessage(role: "user", content: CleanupPrompt.request(for: rawTranscript))]
+            system: instructions,
+            messages: [ChatMessage(role: "user", content: message)]
         )
         let reply: Reply = try await client.post(
             body, to: url, headers: ["anthropic-version": Self.apiVersion], key: key, in: .xAPIKey, timeout: timeout

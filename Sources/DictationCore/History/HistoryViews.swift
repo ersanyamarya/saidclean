@@ -47,13 +47,14 @@ final class HistoryModel {
 extension HistoryEntry {
     var status: String {
         if errorMessage == Self.cancelledMessage { return "Cancelled" }
+        if workflowName != nil, workflowOutput == nil, errorMessage != nil { return "Workflow failed" }
         if didFallbackToRaw { return "Used raw transcript" }
         if errorMessage != nil { return "Error" }
         if cleanedTranscript == nil { return "Cleanup not finished" }
         return "Cleaned"
     }
 
-    var bestText: String { cleanedTranscript ?? rawTranscript }
+    var bestText: String { workflowOutput ?? cleanedTranscript ?? rawTranscript }
 }
 
 private struct CopyButton: View {
@@ -118,6 +119,9 @@ private struct HistoryRow: View {
                 column("Raw", text: entry.rawTranscript)
                 column("Cleaned", text: entry.cleanedTranscript)
             }
+            if let name = entry.workflowName, let output = entry.workflowOutput {
+                column(name, text: output)
+            }
             if let message = entry.errorMessage {
                 Text(message).font(.caption).foregroundStyle(.orange)
             }
@@ -144,6 +148,8 @@ struct MenuPanel: View {
     let shortcut: String
     let openSettings: () -> Void
     @AppStorage(SettingsKeys.provider) private var provider = ProviderKind.onDevice
+    @AppStorage(SettingsKeys.workflows) private var workflows = Data()
+    @AppStorage(SettingsKeys.workflowMode) private var mode = ""
 
     private var status: String {
         switch dictation.state {
@@ -159,6 +165,10 @@ struct MenuPanel: View {
             Text(status).font(.headline).fixedSize(horizontal: false, vertical: true)
             Picker("Provider", selection: $provider) {
                 ForEach(ProviderKind.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            Picker("Mode", selection: $mode) {
+                Text("Off").tag("")
+                ForEach(Workflow.decode(workflows)) { Text($0.name).tag($0.id.uuidString) }
             }
             Divider()
             if history.entries.isEmpty {

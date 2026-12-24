@@ -12,6 +12,8 @@ struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     let rawTranscript: String
     var cleanedTranscript: String?
     var providerName: String?
+    var workflowName: String?
+    var workflowOutput: String?
     var didFallbackToRaw = false
     var errorMessage: String?
 
