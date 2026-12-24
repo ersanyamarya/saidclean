@@ -1,0 +1,3 @@
+import DictationCore
+
+SaidcleanApp.main()

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>Saidclean</string>
+	<key>CFBundleIconFile</key>
+	<string>Saidclean</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.sanyamarya.saidclean</string>
+	<key>CFBundleName</key>
+	<string>Saidclean</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Saidclean uses the microphone to hear your voice for dictation. Audio is used only to turn your speech into text.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Saidclean uses speech recognition to turn your dictation into text. Audio is used only for dictation.</string>
+</dict>
+</plist>

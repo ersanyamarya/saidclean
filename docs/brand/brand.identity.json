@@ -1,0 +1,7 @@
+{
+  "name": "Saidclean",
+  "mark": "mark.svg",
+  "font": "sans",
+  "colors": { "accent": "primary", "text": "foreground" },
+  "tokens": { "file": "docs/brand/tokens.json", "fonts": "docs/brand/fonts" }
+}

@@ -1,0 +1,28 @@
+enum OverlayState: Equatable, Sendable {
+    /// `levels` are voice intensities from 0 to 1, oldest first.
+    case listening(transcript: String, levels: [Float])
+    case processing
+    case success(String)
+    case fallback(String)
+    case error(String)
+
+    /// Every state has words, so color is never the only signal.
+    var title: String {
+        switch self {
+        case .listening: "Listening"
+        case .processing: "Processing…"
+        case .success: "Done"
+        case .fallback: "Not cleaned"
+        case .error: "Error"
+        }
+    }
+
+    /// How long the overlay stays up by itself. `nil` means until something changes it.
+    var autoDismissAfter: Duration? {
+        switch self {
+        case .success: .seconds(1.5)
+        case .fallback: .seconds(3)
+        case .listening, .processing, .error: nil
+        }
+    }
+}
