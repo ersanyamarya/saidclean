@@ -25,6 +25,8 @@ struct SettingsView: View {
             PermissionsTab(service: permissions, speechAssets: speechAssets)
                 .tabItem { Label("Permissions", systemImage: "lock.shield") }
         }
+        // Keeps the tabs clear of the title bar.
+        .padding(.top, 12)
         .frame(width: 640, height: 560)
     }
 }

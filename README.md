@@ -1,162 +1,102 @@
 # Saidclean
 
-![Saidclean](docs/brand/lockup.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img src="docs/images/hero-light.png" alt="Said: hey Anneliese um the invoice is due on the fifth no sorry the fifteenth can you check it. Clean: Hey Anneliese, the invoice is due on the fifteenth. Can you check it?">
+</picture>
 
-Saidclean is a macOS menu bar app for dictation. Press a hotkey, speak, press it again, and the cleaned text is pasted
-where your cursor was. Fillers and self-corrections are removed. If cleanup fails or times out, the raw transcript is
-pasted instead.
+Saidclean is a menu bar dictation app for macOS. Press a shortcut, speak, and press it again. Your words are pasted where
+your cursor was, without the "um"s and with your self-corrections applied.
 
-- Speech is transcribed with Apple's Speech framework (`SpeechAnalyzer`). No Whisper or other model is downloaded by the app.
-- Cleanup uses Apple's on-device model by default. You can switch to an OpenAI-compatible server (including Ollama) or Anthropic.
-- Every dictation is saved to a local history with the raw and cleaned text.
+- **Private by default.** Speech and cleanup run on your Mac. Text goes to a cloud model only if you choose one.
+- **Never loses your words.** If cleanup fails or takes too long, you get the raw transcript instead.
+- **Bring your own model.** Use Apple's on-device model, Ollama, an OpenAI-compatible server or Anthropic.
+- **Learns your names.** Add people, products and terms so they are spelled your way.
+- **Free and open source.** GPL-3.0-or-later, with no subscription.
 
-## Requirements
+## See it work
 
-- macOS 26 or later. The app has no Dock icon (`LSUIElement`).
-- Xcode with the Swift 6.2 toolchain (`Package.swift` uses `swift-tools-version: 6.2`).
-- An "Apple Development" code-signing identity in your keychain. Ad-hoc signing is not supported.
-- Apple Intelligence turned on, if you want the default on-device cleanup. Without it, the raw transcript is pasted and Settings says why.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overlay-dark.png">
+  <img src="docs/images/overlay-light.png" alt="The overlay under the notch in three states: Listening with live words, Processing with esc to cancel, and Done with the text pasted">
+</picture>
 
-## Build and install
+The overlay grows out of the notch, or hangs from the top edge on a screen without one. You can move it to the bottom of
+the screen or near the pointer. It never takes focus from the app you are typing in.
 
-Run these from the project root:
+## What happens to your words
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.png">
+  <img src="docs/images/flow-light.png" alt="Diagram: a shortcut starts Apple speech to text, then cleanup, then paste, all on your Mac. A cloud provider is optional. If cleanup fails the raw text is pasted, and if pasting is blocked the text stays on the clipboard. Raw and cleaned text are saved in History.">
+</picture>
+
+## Install
+
+There is no download yet, so you build it yourself. You need:
+
+- macOS 26 or later
+- Xcode with the Swift 6.2 toolchain
+- an "Apple Development" signing identity in your keychain
+- Apple Intelligence turned on for the default cleanup (without it, you get the raw transcript)
+
+From the project folder:
 
 ```sh
-scripts/build-app.sh            # builds, assembles and signs build/Saidclean.app
-scripts/build-app.sh --install  # also quits the running app and copies it to ~/Applications/Saidclean.app
+scripts/build-app.sh --install
+open ~/Applications/Saidclean.app
 ```
 
-Run the tests with `swift test`.
+A setup guide opens on first launch and covers permissions, Apple's speech files, the shortcut and a test dictation. If the
+build stops at signing, see [Building](docs/building.md#signing-identity).
 
-To regenerate the app icon and menu bar icon in `Support/` after changing the mark or colors in `docs/brand/`, run
-`scripts/icons/make-icons.sh`. It uses `sips`, `iconutil` and `plutil`.
+## Use it
 
-## Signing identity
-
-The build script signs every build with one "Apple Development" identity. The bundle ID stays `com.sanyamarya.saidclean`.
-Signing with the same identity every time keeps your permission grants.
-
-- If the keychain has exactly one "Apple Development" identity, the script uses it.
-- If it has more than one, or none, the script stops. Pick one and set it:
-
-  ```sh
-  security find-identity -v -p codesigning
-  SIGN_IDENTITY="<name or SHA-1 hash>" scripts/build-app.sh --install
-  ```
-
-- `SIGN_IDENTITY=-` (ad-hoc) is refused.
-
-## First run
-
-1. Open Saidclean from `~/Applications` or Spotlight.
-2. Onboarding opens on first launch. It covers permissions, speech model download (with progress and retry), the
-   hotkey, cleanup status, and a test dictation. You can skip it and reopen it from Settings.
-3. Hide the menu bar icon from General if you want. Opening the app again from Spotlight or Applications then opens Settings.
-
-Default hotkey: Option+Space. Toggle mode is the default. Hold-to-talk is available in General.
-
-Press Esc while listening or processing to cancel. Nothing is pasted or copied, and the words heard so far are kept in
-History. Saidclean takes Esc from other apps only while a dictation is running.
-
-The overlay grows out of the notch by default, or hangs from the top edge on a screen without one. General also offers
-the bottom of the screen and near the pointer.
-
-## Custom words
-
-Add names and terms in Settings → Words. While the list has words, Saidclean uses Apple's dictation engine
-(`DictationTranscriber`), which takes them as hints and needs its own speech files. Near-misses are then corrected, for
-words made of A-Z and numbers only.
-
-## Permissions
-
-Each permission is listed in Settings → Permissions, with a request button and a link to its System Settings pane.
-
-| Permission | Why |
+| To | Do this |
 |---|---|
-| Microphone | Records your voice for dictation. Audio is used only to turn speech into text. |
-| Speech Recognition | Requested by the Permissions tab. The app does not check it before dictating. Whether `SpeechAnalyzer` needs it is not confirmed. |
-| Accessibility | Lets the app post Cmd+V into the app that has focus. Without it, the text stays on the clipboard and the overlay says "Press Cmd+V to paste". |
+| Start and stop | Press **Option+Space**. You can change the shortcut, or switch to hold-to-talk, in Settings → General. |
+| Cancel | Press **Esc** while listening or processing. Nothing is pasted, and the words heard so far stay in History. |
+| Copy an earlier dictation | Click the menu bar icon, or open Settings → History. |
+| Open Settings with the icon hidden | Open Saidclean again from Spotlight or Applications. |
 
-## Entitlements
+### History keeps both versions
 
-`Support/Saidclean.entitlements` contains one key:
+Every dictation is saved on your Mac with the raw and the cleaned text, so you can always go back to what you said.
 
-- `com.apple.security.device.audio-input`: lets the hardened-runtime app use the microphone.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.png">
+  <img src="docs/images/history-light.png" alt="The History tab with raw and cleaned text side by side" width="640">
+</picture>
 
-The app is signed with the hardened runtime.
+### Custom words
 
-## Why App Sandbox is off
+Add names and terms in Settings → Words, one at a time or as a comma-separated list.
 
-The App Sandbox key is not in the entitlements file, so the sandbox is off. The app is built for direct use on your Mac,
-not for the Mac App Store. It posts Cmd+V into other apps with `CGEvent` and registers a global hotkey, and the project
-spec names both as the reason to leave the sandbox off.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/words-dark.png">
+  <img src="docs/images/words-light.png" alt="The Words tab with a list of custom words" width="640">
+</picture>
 
-## Providers
+While the list has words, Saidclean uses Apple's dictation engine (`DictationTranscriber`), which takes them as hints and
+needs its own speech files. Near-misses are then corrected, for words made of A-Z and numbers only.
 
-Choose the provider in Settings → Provider.
+### Menu bar panel
 
-**Apple on-device (default).** No key and no setup beyond Apple Intelligence. Nothing is sent off the Mac.
+Switch provider or copy a recent dictation without opening Settings.
 
-**Ollama.** Saidclean looks for a server at `http://localhost:11434` and lists its models. No key. Start it with
-`ollama serve` and get a model with `ollama pull llama3.2`.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-dark.png">
+  <img src="docs/images/menu-light.png" alt="The menu bar panel with the provider picker and recent dictations" width="400">
+</picture>
 
-**OpenAI-compatible.** Works with OpenAI, Ollama, LM Studio, OpenRouter, vLLM and similar servers.
+The screenshots use sample data.
 
-- Base URL: default `https://api.openai.com/v1`. A base URL with or without `/v1` is accepted.
-- Model: type the model name, or press Find Models to list the server's `/v1/models`.
-- API key: optional. Local servers need none.
-- Ollama: base URL `http://localhost:11434`, no key, and a model you have pulled (for example `llama3.2`).
+## More
 
-**Anthropic.**
-
-- Base URL: default `https://api.anthropic.com`.
-- Model: default `claude-haiku-5-5`.
-- API key: required.
-
-Use Test Connection to run a short sentence through the selected provider. It reports the time taken or the error (bad key,
-unknown model, unreachable, timed out).
-
-**Cloud providers receive your transcript.** With OpenAI-compatible or Anthropic selected, the raw transcript and the
-cleanup prompt are sent to the base URL you set. Choose the on-device provider if the text must stay on the Mac.
-
-Other provider rules:
-
-- The timeout is 5 seconds by default and can be set from 2 to 15 seconds. After the timeout, the raw transcript is pasted.
-- API keys are sent only over HTTPS, or to a server on this Mac (`localhost`, `127.0.0.0/8`, `::1`). A key is tied to the
-  scheme, host and port it was saved for.
-- Redirects are not followed.
-- The app allows plain HTTP to local servers only (`NSAllowsLocalNetworking`), not in general.
-
-## Where data is stored
-
-| Data | Location |
-|---|---|
-| Dictation history | `~/Library/Application Support/com.sanyamarya.saidclean/history.json`. The folder is readable only by you (mode 700), and so is the file (mode 600). Writes are atomic. The last 100 entries are kept by default; the limit is set in Settings. |
-| Unreadable history file | Moved aside to `history-unreadable-<UUID>.json` in the same folder, instead of being overwritten. Clear History removes these too. |
-| API keys | Login Keychain, service `com.sanyamarya.saidclean.api-key`, one item per provider. |
-| Settings | `UserDefaults` for the app's bundle ID. This holds the hotkey, provider, base URLs, models, cleanup prompt, timeout, overlay position, clipboard and history settings. It never holds API keys. |
-
-To clear everything: Clear History in the History tab, delete the API key items in Keychain Access, and remove the
-`UserDefaults` domain with `defaults delete com.sanyamarya.saidclean`.
-
-## Troubleshooting
-
-**The hotkey does not work or is taken.** Another app owns the shortcut. Saidclean reports the registration error and keeps
-the previous hotkey. Pick another one in General. macOS may not report the conflict, and launchers and AI apps often use
-Option+Space.
-
-**Permissions reset after a rebuild.** macOS ties Microphone and Accessibility grants to the app's signature and bundle ID.
-A build signed with a different identity, or a changed bundle ID, looks like a new app. Build with the same identity
-(`SIGN_IDENTITY`), then grant the permissions again in System Settings. Saidclean does not reset permissions itself.
-
-**Permission prompts or grants go to the terminal.** Test permission-dependent behavior in the built app
-(`build/Saidclean.app` or `~/Applications/Saidclean.app`), not with `swift run`. macOS attributes `swift run` to the terminal.
-
-**Text is not pasted.** Check Accessibility. If the target app closed, or pasting was blocked, the text stays on the
-clipboard and the overlay says "Press Cmd+V to paste".
-
-**Cleanup did not run.** The overlay says "Used raw transcript" and Settings shows the reason, such as Apple Intelligence off,
-a timeout, or a provider error. The raw text is in History.
+- [Providers](docs/providers.md): setup for each one, API keys and timeouts
+- [Privacy, permissions and data](docs/privacy.md): what is stored, where, and how to delete it
+- [Troubleshooting](docs/troubleshooting.md): shortcut, permission, paste and cleanup problems
+- [Building](docs/building.md): signing, tests, icons and images
 
 ## License
 

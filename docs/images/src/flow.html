@@ -1,0 +1,60 @@
+<!doctype html><title>What happens to your words, 1120 x 552</title>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Overpass; font-weight: 700; src: url(../../brand/fonts/overpass-bold.otf); }
+  /* Colors from docs/brand/tokens.json */
+  :root { --paper: #F5F8FC; --ink: #14213D; --red: #C22F1E; --card: #fff; --muted: #55617C; --rule: #14213D26; --blue: #2B5CA8; }
+  :root.dark { --paper: #111A2E; --ink: #E9EFF9; --red: #FF7A68; --card: #1B2640; --muted: #A3AFC8; --rule: #E9EFF92E; --blue: #8DB4F2; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: -apple-system, system-ui, sans-serif; overflow: hidden; }
+  h1, h2 { font-family: Overpass; font-weight: 700; letter-spacing: -.02em; }
+</style>
+<script>if (location.hash === "#dark") document.documentElement.classList.add("dark")</script>
+<style>
+  svg { display: block; }
+  .mask { fill: var(--paper); }
+  .node { fill: var(--card); stroke: var(--ink); }
+  .focal { fill: color-mix(in srgb, var(--red) 10%, transparent); stroke: var(--red); stroke-width: 1.5; }
+  .store { fill: color-mix(in srgb, var(--ink) 5%, transparent); stroke: var(--muted); }
+  .ext { fill: transparent; stroke: var(--blue); stroke-dasharray: 5 4; }
+  .zone { fill: none; stroke: var(--rule); stroke-width: 1.5; }
+  .zonename { font: 700 16px Overpass; fill: var(--ink); }
+  .name { font: 700 18px Overpass; fill: var(--ink); text-anchor: middle; }
+  .sub, .label, .key { font: 14px -apple-system, system-ui, sans-serif; fill: var(--muted); }
+  .sub, .label { text-anchor: middle; }
+  .blue { fill: var(--blue); }
+  .line { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .hot { stroke: var(--red); }
+  .dash, .cloud { stroke-dasharray: 5 4; }
+  .cloud { stroke: var(--blue); }
+</style>
+<svg viewBox="0 0 1120 552" width="1120" height="552" role="img" aria-labelledby="flow-title flow-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="flow-title">What happens to your words</title>
+<desc id="flow-desc">Speech is transcribed, cleaned and pasted on the Mac. If cleanup fails the raw text is pasted, if pasting is blocked the text stays on the clipboard, and text leaves the Mac only when a cloud provider is chosen.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse"><polygon points="0 0, 8 3, 0 6" style="fill:var(--muted)"/></marker><marker id="ar" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse"><polygon points="0 0, 8 3, 0 6" style="fill:var(--red)"/></marker><marker id="ab" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto-start-reverse"><polygon points="0 0, 8 3, 0 6" style="fill:var(--blue)"/></marker></defs>
+<rect x="24" y="128" width="1072" height="352" rx="12" class="zone"/>
+<text x="48" y="160" class="zonename">Your Mac</text>
+<path d="M232 240H296" class="line" marker-end="url(#a)"/>
+<path d="M496 240H560" class="line" marker-end="url(#a)"/>
+<path d="M800 240H880" class="line hot" marker-end="url(#ar)"/>
+<path d="M680 200V88" class="line cloud" marker-start="url(#ab)" marker-end="url(#ab)"/>
+<path d="M640 280V376" class="line" marker-end="url(#a)"/>
+<path d="M744 280V320Q744 328 752 328H912Q920 328 920 320V280" class="line dash" marker-end="url(#a)"/>
+<path d="M1016 280V376" class="line dash" marker-end="url(#a)"/>
+<rect x="508" y="216" width="40" height="16" class="mask"/><text x="528" y="228" class="label ">raw</text>
+<rect x="816" y="216" width="48" height="16" class="mask"/><text x="840" y="228" class="label ">clean</text>
+<rect x="692" y="100" width="72" height="16" class="mask"/><text x="728" y="112" class="label blue">optional</text>
+<rect x="756" y="340" width="152" height="16" class="mask"/><text x="832" y="352" class="label ">raw text if it fails</text>
+<rect x="652" y="324" width="40" height="16" class="mask"/><text x="672" y="336" class="label ">save</text>
+<rect x="932" y="340" width="72" height="16" class="mask"/><text x="968" y="352" class="label ">if blocked</text>
+<rect x="56" y="200" width="176" height="80" rx="8" class="mask"/><rect x="56" y="200" width="176" height="80" rx="8" class="node "/><text x="144" y="237" class="name">Shortcut</text><text x="144" y="257" class="sub">⌥Space, then speak</text>
+<rect x="296" y="200" width="200" height="80" rx="8" class="mask"/><rect x="296" y="200" width="200" height="80" rx="8" class="node "/><text x="396" y="237" class="name">Speech to text</text><text x="396" y="257" class="sub">Apple SpeechAnalyzer</text>
+<rect x="560" y="200" width="240" height="80" rx="8" class="mask"/><rect x="560" y="200" width="240" height="80" rx="8" class="node "/><text x="680" y="228" class="name">Cleanup</text><text x="680" y="248" class="sub">Apple on-device model</text><text x="680" y="266" class="sub">or Ollama</text>
+<rect x="880" y="200" width="184" height="80" rx="8" class="mask"/><rect x="880" y="200" width="184" height="80" rx="8" class="node focal"/><text x="972" y="237" class="name">Paste</text><text x="972" y="257" class="sub">where your cursor was</text>
+<rect x="560" y="376" width="240" height="72" rx="8" class="mask"/><rect x="560" y="376" width="240" height="72" rx="8" class="node store"/><text x="680" y="409" class="name">History</text><text x="680" y="429" class="sub">raw and cleaned text</text>
+<rect x="880" y="376" width="184" height="72" rx="8" class="mask"/><rect x="880" y="376" width="184" height="72" rx="8" class="node store"/><text x="972" y="409" class="name">Clipboard</text><text x="972" y="429" class="sub">press Cmd+V yourself</text>
+<rect x="536" y="16" width="288" height="72" rx="8" class="mask"/><rect x="536" y="16" width="288" height="72" rx="8" class="node ext"/><text x="680" y="49" class="name">Cloud provider</text><text x="680" y="69" class="sub">OpenAI-compatible or Anthropic</text>
+<path d="M48 520H88" class="line"/><text x="100" y="525" class="key">every dictation</text>
+<path d="M240 520H280" class="line dash"/><text x="292" y="525" class="key">only when something fails</text>
+<path d="M504 520H544" class="line cloud"/><text x="556" y="525" class="key">leaves your Mac, only if you choose it</text>
+</svg>

@@ -1,0 +1,25 @@
+<!doctype html><title>Overlay states, 1600 x 320</title>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Overpass; font-weight: 700; src: url(../../brand/fonts/overpass-bold.otf); }
+  /* Colors from docs/brand/tokens.json */
+  :root { --paper: #F5F8FC; --ink: #14213D; --red: #C22F1E; --card: #fff; --muted: #55617C; --rule: #14213D26; --blue: #2B5CA8; }
+  :root.dark { --paper: #111A2E; --ink: #E9EFF9; --red: #FF7A68; --card: #1B2640; --muted: #A3AFC8; --rule: #E9EFF92E; --blue: #8DB4F2; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: -apple-system, system-ui, sans-serif; overflow: hidden; }
+  h1, h2 { font-family: Overpass; font-weight: 700; letter-spacing: -.02em; }
+</style>
+<script>if (location.hash === "#dark") document.documentElement.classList.add("dark")</script>
+<style>
+  body { width: 1600px; height: 320px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; padding: 36px; }
+  .screen { height: 140px; position: relative; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--card); }
+  .screen img { display: block; width: 436px; margin: -1px auto 0; }
+  .screen img.short { width: 407px; }
+  .text { position: absolute; left: 36px; right: 30px; top: 54px; font-size: 22px; color: var(--ink); }
+  .caret { display: inline-block; width: 3px; height: 26px; background: var(--red); vertical-align: -5px; margin-left: 2px; }
+  h2 { font-size: 30px; margin: 26px 0 4px; }
+  p { font-size: 23px; line-height: 1.35; color: var(--muted); }
+</style>
+<div><div class="screen"><img src="../overlay-listening.png"></div><h2>Listening</h2><p>Your words appear as you speak.</p></div>
+<div><div class="screen"><img class="short" src="../overlay-processing.png"><p class="text"><i class="caret"></i></p></div><h2>Processing</h2><p>Press Esc to cancel. Nothing is pasted.</p></div>
+<div><div class="screen"><img class="short" src="../overlay-pasted.png"><p class="text">Hey Anneliese, the invoice is due on the fifteenth. Can you check it?<i class="caret"></i></p></div><h2>Done</h2><p>The text is where your cursor was.</p></div>

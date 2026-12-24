@@ -1,0 +1,35 @@
+<!doctype html><title>Saidclean hero, 1600 x 800</title>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Overpass; font-weight: 700; src: url(../../brand/fonts/overpass-bold.otf); }
+  /* Colors from docs/brand/tokens.json */
+  :root { --paper: #F5F8FC; --ink: #14213D; --red: #C22F1E; --card: #fff; --muted: #55617C; --rule: #14213D26; --blue: #2B5CA8; }
+  :root.dark { --paper: #111A2E; --ink: #E9EFF9; --red: #FF7A68; --card: #1B2640; --muted: #A3AFC8; --rule: #E9EFF92E; --blue: #8DB4F2; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: -apple-system, system-ui, sans-serif; overflow: hidden; }
+  h1, h2 { font-family: Overpass; font-weight: 700; letter-spacing: -.02em; }
+</style>
+<script>if (location.hash === "#dark") document.documentElement.classList.add("dark")</script>
+<style>
+  body { width: 1600px; height: 800px; position: relative; }
+  .island { position: absolute; top: 0; left: 50%; width: 620px; transform: translateX(-50%); }
+  .said, .clean { position: absolute; top: 218px; font-size: 40px; line-height: 1.42; letter-spacing: -.01em; }
+  .said { left: 104px; width: 610px; color: var(--muted); padding-top: 44px; }
+  .clean { left: 800px; width: 696px; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 44px 52px 52px; }
+  h2 { font-size: 30px; line-height: 1; margin-bottom: 22px; color: var(--red); }
+  .clean h2 { color: var(--ink); }
+  s { color: var(--red); text-decoration-thickness: 4px; }
+  .caret { display: inline-block; width: 4px; height: 44px; background: var(--red); vertical-align: -8px; margin-left: 5px; }
+  footer { position: absolute; left: 104px; right: 104px; bottom: 76px; display: flex; align-items: center; }
+  .mark { width: 88px; margin-right: 20px; }
+  h1 { font-size: 68px; line-height: 1; padding-top: 8px; }
+  h1 span { color: var(--red); }
+  footer p { margin-left: auto; font-size: 27px; color: var(--ink); text-align: right; line-height: 1.35; }
+  .stripe { position: absolute; inset: auto 0 0; height: 26px;
+    background: repeating-linear-gradient(-62deg, var(--red) 0 44px, var(--paper) 44px 74px, var(--blue) 74px 118px, var(--paper) 118px 148px); }
+</style>
+<img class="island" src="../overlay-listening.png">
+<section class="said"><h2>Said</h2>hey Anneliese <s>um</s> the invoice is due on the <s>fifth no sorry the</s> fifteenth can you check it</section>
+<section class="clean"><h2>Clean</h2>Hey Anneliese, the invoice is due on the fifteenth. Can you check it?<i class="caret"></i></section>
+<footer><svg viewBox="0 0 96 96" class="mark" aria-hidden="true"><polygon points="4,14 44,14 44,50 26,82 6,82 18,50 4,50" fill="var(--ink)"/><polygon points="52,14 92,14 92,50 74,82 54,82 66,50 52,50" fill="var(--red)"/></svg><h1><span>Said</span>clean</h1><p>Dictation for any Mac app.<br>Private by default.</p></footer>
+<div class="stripe"></div>
