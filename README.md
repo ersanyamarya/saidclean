@@ -1,5 +1,7 @@
 # Saidclean
 
+**Clean up what you said. A 1 MB dictation app, powered by Apple's AI.**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
   <img src="docs/images/hero-light.png" alt="Said: hey Anneliese um the invoice is due on the fifth no sorry the fifteenth can you check it. Clean: Hey Anneliese, the invoice is due on the fifteenth. Can you check it?">
