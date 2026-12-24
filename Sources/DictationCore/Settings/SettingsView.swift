@@ -5,13 +5,14 @@ struct SettingsView: View {
     let permissions: PermissionsService
     let speechAssets: SpeechAssetService
     let hotkeys: HotkeyService
+    let providers: ProviderSettings
     let previewOverlay: () -> Void
 
     var body: some View {
         TabView {
             GeneralTab(hotkeys: hotkeys, previewOverlay: previewOverlay)
                 .tabItem { Label("General", systemImage: "gearshape") }
-            ProviderTab()
+            ProviderTab(settings: providers)
                 .tabItem { Label("Provider", systemImage: "wand.and.stars") }
             PromptTab()
                 .tabItem { Label("Prompt", systemImage: "text.quote") }

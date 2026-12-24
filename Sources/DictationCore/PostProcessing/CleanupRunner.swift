@@ -35,7 +35,16 @@ struct CleanupRunner: TranscriptCleaning {
                     timeout: configuration.timeout
                 )
                 let isEmpty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                result.yield(isEmpty ? .usedRaw(.emptyResponse, provider: name) : .cleaned(text, provider: name))
+                // Only for the default prompt: your own may ask for a rewrite or a translation.
+                let answered = configuration.systemPrompt == CleanupPrompt.default
+                    && !CleanupPrompt.isEdit(text, of: rawTranscript)
+                if isEmpty {
+                    result.yield(.usedRaw(.emptyResponse, provider: name))
+                } else if answered {
+                    result.yield(.usedRaw(.failed("The model answered instead of editing."), provider: name))
+                } else {
+                    result.yield(.cleaned(text, provider: name))
+                }
             } catch let error as ProviderUnavailable {
                 result.yield(.usedRaw(.unavailable(error.message), provider: name))
             } catch {

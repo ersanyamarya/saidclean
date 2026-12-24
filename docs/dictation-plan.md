@@ -204,12 +204,13 @@ keys kept in the Keychain.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build `KeychainStore` (add, read, update, delete, one item per provider) and `ProviderHTTPClient`. Use the login keychain; the data protection keychain needs an entitlement this build lacks. Tie each key to the host it was saved for, refuse to send one over plain HTTP except to this Mac, do not follow redirects to another host, use an ephemeral session, and keep keys and bodies out of errors and logs. Test each rule. | claude-agent/opus |
-| [ ] | Build `OpenAICompatibleProcessor`: `baseURL`, `model`, optional key, chat completions request. Accept base URLs with or without a trailing slash or `/v1`. Check the current request format in Context7. | claude-agent/sonnet |
-| [ ] | Build `AnthropicProcessor` for `/v1/messages` with `x-api-key` and `anthropic-version`, joining the text blocks in the reply. Check the current request format in Context7. | claude-agent/sonnet |
-| [ ] | Complete the Provider tab: selector, base URL, model and a secure key field that shows only whether a key is saved, with replace and remove. Keep settings per provider, and state that cloud providers receive the transcript. | claude-agent/sonnet |
-| [ ] | Add "Test Connection": run a short fixed sentence through the selected provider using the same path as dictation, then show the time taken or a specific error (bad key, unknown model, unreachable, timed out). | claude-agent/sonnet |
-| [ ] | Allow plain HTTP to local servers in `Support/Info.plist` with `NSAllowsLocalNetworking`, not a global exception. Confirm that `http://localhost:11434` works in the signed app. | claude-agent/haiku |
+| [x] | Build `KeychainStore` (add, read, update, delete, one item per provider) and `ProviderHTTPClient`. Use the login keychain; the data protection keychain needs an entitlement this build lacks. Tie each key to the host it was saved for, refuse to send one over plain HTTP except to this Mac, do not follow redirects to another host, use an ephemeral session, and keep keys and bodies out of errors and logs. Test each rule. | claude-agent/opus |
+| [x] | Build `OpenAICompatibleProcessor`: `baseURL`, `model`, optional key, chat completions request. Accept base URLs with or without a trailing slash or `/v1`. Check the current request format in Context7. | claude-agent/sonnet |
+| [x] | Build `AnthropicProcessor` for `/v1/messages` with `x-api-key` and `anthropic-version`, joining the text blocks in the reply. Check the current request format in Context7. | claude-agent/sonnet |
+| [x] | Complete the Provider tab: selector, base URL, model and a secure key field that shows only whether a key is saved, with replace and remove. Keep settings per provider, and state that cloud providers receive the transcript. | claude-agent/sonnet |
+| [x] | Add "Test Connection": run a short fixed sentence through the selected provider using the same path as dictation, then show the time taken or a specific error (bad key, unknown model, unreachable, timed out). | claude-agent/sonnet |
+| [x] | Model discovery (added 2026-12-24 at the user's request): "Find Models" lists the server's `/v1/models` in the Provider tab; the model field stays editable. | claude-agent/sonnet |
+| [x] | Allow plain HTTP to local servers in `Support/Info.plist` with `NSAllowsLocalNetworking`, not a global exception. Confirm that `http://localhost:11434` works in the signed app. | claude-agent/haiku |
 
 ## Phase 6: Find anything you dictated
 
@@ -290,3 +291,8 @@ after every login.
 | 2026-12-24 | Phase 3: the key code for V is looked up in the current keyboard layout, so paste works on layouts such as Dvorak. A new "Not pasted" overlay state stays for 5 s. |
 | 2026-12-24 | Phase 4: the default prompt is short rules plus worked examples. Rules alone made Apple's model drop words and keep the wrong correction. |
 | 2026-12-24 | Phase 4: with the default prompt, an on-device reply made mostly of new words (a refusal or an answer) is discarded and the raw transcript is pasted. |
+| 2026-12-24 | Phase 5: keys are tied to scheme, host and port, and all redirects are refused. |
+| 2026-12-24 | Phase 5: the check that discards replies made of new words now applies to every provider, only with the default prompt. |
+| 2026-12-24 | Phase 5: the default Anthropic model is `claude-haiku-5-5`; the OpenAI-compatible model is left blank for the user. |
+| 2026-12-24 | Phase 5: the user confirmed cleanup through a local gateway (Nearsocket, `http://127.0.0.1:15151`) in the signed app, after raising the timeout. Ollama was not tested: it had no models. |
+| 2026-12-24 | Phase 5: Ollama with `llama3.2` and no key works through the provider code (run from a test, not the signed app): 0.3 to 2.9 s per sentence. |

@@ -16,31 +16,3 @@ struct PromptTab: View {
         .padding(20)
     }
 }
-
-struct ProviderTab: View {
-    @AppStorage(SettingsKeys.cleanupTimeout) private var timeout = CleanupRunner.defaultTimeout
-    @State private var status = OnDeviceProcessor.status
-
-    var body: some View {
-        Form {
-            Section("On-device (Apple Intelligence)") {
-                Label(status.explanation,
-                      systemImage: status == .available ? "checkmark.circle.fill" : "exclamationmark.circle")
-                    .foregroundStyle(status == .available ? .green : .orange)
-            }
-            Section {
-                LabeledContent("Timeout: \(Int(timeout)) s") {
-                    Slider(value: $timeout, in: CleanupRunner.timeoutRange, step: 1)
-                        .accessibilityLabel("Cleanup timeout in seconds")
-                }
-            } footer: {
-                Text("If cleanup takes longer, your words are pasted as spoken.")
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .formStyle(.grouped)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            status = OnDeviceProcessor.status
-        }
-    }
-}

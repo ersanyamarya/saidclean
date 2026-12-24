@@ -71,10 +71,6 @@ final class OnDeviceProcessor: TranscriptPostProcessor, @unchecked Sendable {
         } catch {
             throw CleanupError(message: Self.message(for: error))
         }
-        // Only for the default prompt: your own may ask for a rewrite or a translation.
-        guard systemPrompt != CleanupPrompt.default || CleanupPrompt.isEdit(text, of: rawTranscript) else {
-            throw CleanupError(message: "Apple's model answered instead of editing.")
-        }
         return text
     }
 

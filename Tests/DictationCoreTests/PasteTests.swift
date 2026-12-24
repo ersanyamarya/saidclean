@@ -60,8 +60,9 @@ struct PasteServiceTests {
         copyImage()
         var seen: String?
         system.onPaste = { seen = text }
-        _ = try await service(keepsCopy: false).deliver("hello", to: target)
-        try await Task.sleep(for: .milliseconds(150))
+        let service = service(keepsCopy: false)
+        _ = try await service.deliver("hello", to: target)
+        await service.restoreTask?.value
         #expect(seen == "hello")
         #expect(clipboard.pasteboard.data(forType: image) == Data([1, 2, 3]))
     }
@@ -71,15 +72,16 @@ struct PasteServiceTests {
         let service = service(keepsCopy: false)
         _ = try await service.deliver("one", to: target)
         _ = try await service.deliver("two", to: target)
-        try await Task.sleep(for: .milliseconds(150))
+        await service.restoreTask?.value
         #expect(clipboard.pasteboard.data(forType: image) == Data([1, 2, 3]))
     }
 
     @Test func leavesANewerCopyAlone() async throws {
         copyImage()
-        _ = try await service(keepsCopy: false).deliver("hello", to: target)
+        let service = service(keepsCopy: false)
+        _ = try await service.deliver("hello", to: target)
         _ = clipboard.write("copied by someone else")
-        try await Task.sleep(for: .milliseconds(150))
+        await service.restoreTask?.value
         #expect(text == "copied by someone else")
     }
 

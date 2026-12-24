@@ -34,6 +34,9 @@ final class PasteService: TranscriptDelivery {
     private let waitLimit: Duration
     private var pending: PendingRestore?
 
+    /// Lets tests wait for the restore instead of guessing how long it takes.
+    var restoreTask: Task<Void, Never>? { pending?.task }
+
     init(
         clipboard: ClipboardService = ClipboardService(),
         system: any PasteSystem = LivePasteSystem(),
