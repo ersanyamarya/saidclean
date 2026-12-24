@@ -44,7 +44,9 @@ final class ProviderSettings: Sendable {
     }
 
     var systemPrompt: String {
-        CleanupPrompt.system(custom: UserDefaults.standard.string(forKey: SettingsKeys.cleanupPrompt))
+        let custom = UserDefaults.standard.string(forKey: SettingsKeys.cleanupPrompt)
+        let saved = UserDefaults.standard.string(forKey: SettingsKeys.promptChoice)
+        return CleanupPrompt.system(choice: .resolve(saved: saved, custom: custom), custom: custom)
     }
 
     func configuration() -> CleanupRunner.Configuration {

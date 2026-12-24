@@ -52,6 +52,12 @@ build the app yourself instead, see [Building](docs/building.md).
 | Copy an earlier dictation | Click the menu bar icon, or open Settings → History. |
 | Open Settings with the icon hidden | Open Saidclean again from Spotlight or Applications. |
 
+### Lists and quotes
+
+Say "I need three things, first milk, second eggs, third bread" and you get a numbered list. Quoted words get quotation
+marks. In Settings → Prompt you can switch to the shorter Standard prompt or write your own. The small on-device model
+doesn't get every case right.
+
 ### History keeps both versions
 
 Every dictation is saved on your Mac with the raw and the cleaned text, so you can always go back to what you said.

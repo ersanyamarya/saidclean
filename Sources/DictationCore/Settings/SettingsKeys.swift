@@ -4,6 +4,7 @@ enum SettingsKeys {
     static let holdToTalk = "holdToTalk"
     static let leaveCopyOnClipboard = "leaveCopyOnClipboard"
     static let cleanupPrompt = "cleanupPrompt"
+    static let promptChoice = "promptChoice"
     static let cleanupTimeout = "cleanupTimeout"
     static let provider = "provider"
     static let historyLimit = "historyLimit"

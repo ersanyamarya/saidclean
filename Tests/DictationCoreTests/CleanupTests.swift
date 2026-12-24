@@ -56,10 +56,32 @@ struct CleanupPromptTests {
         #expect(request.components(separatedBy: "</transcript>").count == 2)
     }
 
-    @Test func blankPromptFallsBackToTheDefault() {
-        #expect(CleanupPrompt.system(custom: nil) == CleanupPrompt.default)
-        #expect(CleanupPrompt.system(custom: "  \n") == CleanupPrompt.default)
-        #expect(CleanupPrompt.system(custom: "Mine") == "Mine")
+    @Test func theChoicePicksThePrompt() {
+        #expect(CleanupPrompt.system(choice: .listsAndQuotes, custom: "Mine") == CleanupPrompt.default)
+        #expect(CleanupPrompt.system(choice: .standard, custom: "Mine") == CleanupPrompt.standard)
+        #expect(CleanupPrompt.system(choice: .custom, custom: "Mine") == "Mine")
+        #expect(CleanupPrompt.system(choice: .custom, custom: "  \n") == CleanupPrompt.default)
+    }
+
+    @Test func aPromptEditedBeforeThereWasAChoiceStaysInUse() {
+        #expect(PromptChoice.resolve(saved: nil, custom: nil) == .listsAndQuotes)
+        #expect(PromptChoice.resolve(saved: nil, custom: CleanupPrompt.standard) == .listsAndQuotes)
+        #expect(PromptChoice.resolve(saved: nil, custom: "Mine") == .custom)
+        #expect(PromptChoice.resolve(saved: "standard", custom: "Mine") == .standard)
+    }
+
+    @Test func builtInPromptsMatchTheScoredFiles() throws {
+        let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../docs/prompts").standardized
+        func file(_ name: String) throws -> String {
+            try String(contentsOf: folder.appending(path: name), encoding: .utf8)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        #expect(try file("candidates/v3-commands-last.txt") == CleanupPrompt.default)
+        #expect(try file("cleanup-v1.txt") == CleanupPrompt.standard)
+    }
+
+    @Test func listNumbersDoNotCountAsNewWords() {
+        #expect(CleanupPrompt.isEdit("1. Milk\n2. Eggs\n3. Rice\n4. Salt\n5. Oil", of: "milk eggs rice salt oil"))
     }
 
     @Test(arguments: [

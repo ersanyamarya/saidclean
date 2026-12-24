@@ -35,8 +35,8 @@ struct CleanupRunner: TranscriptCleaning {
                     timeout: configuration.timeout
                 )
                 let isEmpty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                // Only for the default prompt: your own may ask for a rewrite or a translation.
-                let answered = configuration.systemPrompt == CleanupPrompt.default
+                // Only for the built-in prompts: your own may ask for a rewrite or a translation.
+                let answered = CleanupPrompt.builtIn.contains(configuration.systemPrompt)
                     && !CleanupPrompt.isEdit(text, of: rawTranscript)
                 if isEmpty {
                     result.yield(.usedRaw(.emptyResponse, provider: name))

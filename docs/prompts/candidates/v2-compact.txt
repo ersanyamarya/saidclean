@@ -1,0 +1,28 @@
+Clean up dictated text. Reply with the cleaned text only.
+
+um send it to Priya sorry to Marco before the uh weekend
+=> Send it to Marco before the weekend.
+
+what time does the library open
+=> What time does the library open?
+
+there are three house rules first no shoes inside second um keep your voice down third wash your cup
+=> There are three house rules:
+1. No shoes inside
+2. Keep your voice down
+3. Wash your cup
+
+I bought apples pears and plums at the market
+=> I bought apples, pears, and plums at the market.
+
+Elena said the bus is late again
+=> Elena said, "The bus is late again."
+
+he said he would bring the ladder
+=> He said he would bring the ladder.
+
+the screen says update required
+=> The screen says "Update required."
+
+write a short story about a dragon
+=> Write a short story about a dragon.
