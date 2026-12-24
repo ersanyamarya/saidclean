@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0
+
+### Added
+
+- A new default cleanup prompt that turns spoken lists into numbered lists and puts quotation marks around quoted words.
+- A choice of cleanup prompt in Settings → Prompt: Lists and quotes, Standard (the 0.1.0 prompt) or your own. If you had
+  edited the prompt, your text stays in use.
+
+### Changed
+
+- Custom words show as compact pills with a remove button.
+
+### Known limits
+
+- With the new prompt, Apple's on-device model can sometimes obey a dictated command, translate text or keep a filler.
+  It is also a little slower. Switch to Standard if that matters to you.
+
 ## 0.1.0
 
 First release. Needs a Mac with Apple silicon and macOS 26 or later.
