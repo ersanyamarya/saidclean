@@ -124,9 +124,12 @@ struct LivePasteSystem: PasteSystem {
             .intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
     }
 
-    func postPaste() -> Bool {
+    func postPaste() -> Bool { postCommand(Self.keyCode(for: "v", fallback: kVK_ANSI_V)) }
+
+    func postCopy() -> Bool { postCommand(Self.keyCode(for: "c", fallback: kVK_ANSI_C)) }
+
+    private func postCommand(_ key: CGKeyCode) -> Bool {
         let source = CGEventSource(stateID: .combinedSessionState)
-        let key = Self.keyCodeForV()
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
         else { return false }
@@ -137,10 +140,24 @@ struct LivePasteSystem: PasteSystem {
         return true
     }
 
+    var focusedSelection: String? {
+        let system = AXUIElementCreateSystemWide()
+        // An app that has stopped responding must not hold up the dictation.
+        AXUIElementSetMessagingTimeout(system, 0.25)
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+        var selected: CFTypeRef?
+        let element = focused as! AXUIElement
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &selected) == .success
+        else { return nil }
+        return selected as? String
+    }
+
     /// Key codes are positions, so "V" moves on layouts such as Dvorak. Looked up with Command held,
     /// because some layouts switch back to QWERTY for shortcuts.
-    static func keyCodeForV() -> CGKeyCode {
-        let fallback = CGKeyCode(kVK_ANSI_V)
+    static func keyCode(for letter: Character, fallback ansi: Int) -> CGKeyCode {
+        let fallback = CGKeyCode(ansi)
         guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
               let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
         else { return fallback }
@@ -155,7 +172,7 @@ struct LivePasteSystem: PasteSystem {
                     layout, code, UInt16(kUCKeyActionDown), UInt32(cmdKey >> 8), UInt32(LMGetKbdType()),
                     OptionBits(kUCKeyTranslateNoDeadKeysBit), &deadKeys, characters.count, &length, &characters
                 )
-                if status == noErr, length == 1, characters[0] == UniChar(UInt8(ascii: "v")) { return code }
+                if status == noErr, length == 1, characters[0] == UniChar(letter.asciiValue ?? 0) { return code }
             }
             return fallback
         }

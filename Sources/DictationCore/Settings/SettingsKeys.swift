@@ -1,6 +1,7 @@
 enum SettingsKeys {
     static let hideMenuBarIcon = "hideMenuBarIcon"
     static let hotkey = "hotkey"
+    static let shortcuts = "shortcuts"
     static let holdToTalk = "holdToTalk"
     static let leaveCopyOnClipboard = "leaveCopyOnClipboard"
     static let cleanupPrompt = "cleanupPrompt"

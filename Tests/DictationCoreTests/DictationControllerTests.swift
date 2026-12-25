@@ -20,14 +20,40 @@ struct DictationControllerTests {
         history = FakeHistory(log: log)
     }
 
+    private let selection = FakeSelection()
+
     private func makeController(finishTimeout: Duration = .seconds(60)) -> DictationController {
         DictationController(
             speech: speech, overlay: overlay, delivery: delivery, cleaner: cleaner, history: history,
-            finishTimeout: finishTimeout, workflow: { [mode] in mode.workflow }
+            finishTimeout: finishTimeout, workflow: { [mode] _ in mode.workflow }, selection: selection
         )
     }
 
     private let copied = DictationState.finished(.delivered(.leftOnClipboard(.copyOnly), cleanupFailure: nil))
+
+    // MARK: Selection
+
+    @Test func theSelectionIsAddedUnchangedAfterTheWorkflow() async throws {
+        selection.text = "let x = 1"
+        cleaner.outcome = .cleaned("Why?", provider: "c")
+        mode.workflow = ActiveWorkflow(name: "Shout") { .cleaned($0.uppercased(), provider: "w") }
+        let controller = makeController()
+        controller.hotkeyPressed(Shortcut(addsSelection: true))
+        let session = try #require(speech.sessions.last)
+        session.send(.transcript("why"))
+        controller.hotkeyPressed()
+        session.end()
+        try await until { !delivery.delivered.isEmpty }
+        #expect(delivery.delivered == ["WHY?\n\n\"\"\"\nlet x = 1\n\"\"\""])
+    }
+
+    @Test func theSelectionIsNotReadWithoutThatOption() async throws {
+        selection.text = "secret"
+        let controller = makeController()
+        try dictate(controller)
+        try await until { !delivery.delivered.isEmpty }
+        #expect(delivery.delivered == ["hello"])
+    }
 
     // MARK: Workflows
 
@@ -493,6 +519,12 @@ private final class FakeOverlay: DictationOverlay {
         log.entries.append("overlay \(state.title)")
         states.append(state)
     }
+}
+
+@MainActor
+private final class FakeSelection: SelectionReading {
+    var text: String?
+    func selectedText() async -> String? { text }
 }
 
 @MainActor

@@ -60,10 +60,14 @@ final class ProviderSettings: Sendable {
         )
     }
 
-    /// The workflow picked as the mode, or nil when it is off.
-    func activeWorkflow() -> ActiveWorkflow? {
+    /// The workflow for a shortcut's choice, or nil for none.
+    func activeWorkflow(_ choice: WorkflowChoice = .followMode) -> ActiveWorkflow? {
         let defaults = UserDefaults.standard
-        let mode = defaults.string(forKey: SettingsKeys.workflowMode)
+        let mode: String? = switch choice {
+        case .followMode: defaults.string(forKey: SettingsKeys.workflowMode)
+        case .off: nil
+        case let .workflow(id): id.uuidString
+        }
         let workflows = Workflow.decode(defaults.data(forKey: SettingsKeys.workflows) ?? Data())
         guard let workflow = workflows.first(where: { $0.id.uuidString == mode }) else { return nil }
         let chosen = workflow.model.trimmingCharacters(in: .whitespaces)

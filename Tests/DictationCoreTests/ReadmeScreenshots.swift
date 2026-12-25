@@ -26,7 +26,7 @@ struct ReadmeScreenshots {
         await history.reload()
         let speechAssets = SpeechAssetService(system: ReadyAssets())
         await speechAssets.prepare()
-        let hotkeys = HotkeyService(registrar: NoRegistrar(), onPress: {}, onRelease: {})
+        let hotkeys = HotkeyService(registrar: NoRegistrar(), onPress: { _ in }, onRelease: {})
         let dictation = DictationController(speech: NoSpeech(), overlay: OverlayController())
 
         for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -150,7 +150,7 @@ private final class Granted: PermissionsSystem {
 
 @MainActor
 private final class NoRegistrar: HotkeyRegistering {
-    var onEvent: ((_ pressed: Bool) -> Void)?
+    var onEvent: ((_ handle: Int, _ pressed: Bool) -> Void)?
     func register(_ hotkey: Hotkey) throws -> Int { 0 }
     func unregister(_ handle: Int) {}
 }

@@ -50,6 +50,8 @@ build the app yourself instead, see [Building](docs/building.md).
 | To | Do this |
 |---|---|
 | Start and stop | Press **Option+Space**. You can change the shortcut, or switch to hold-to-talk, in Settings → General. |
+| Add the selected text | Select it, press **Option+Shift+Space**, speak, click where it should go and press again. It is pasted unchanged under your words, and no AI model reads it. |
+| Use a workflow without changing Mode | Settings → General → More shortcuts. |
 | Cancel | Press **Esc** while listening or processing. Nothing is pasted, and the words heard so far stay in History. |
 | Copy an earlier dictation | Click the menu bar icon, or open Settings → History. |
 | Open Settings with the icon hidden | Open Saidclean again from Spotlight or Applications. |

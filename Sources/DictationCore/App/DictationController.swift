@@ -66,7 +66,8 @@ final class DictationController {
     private let cleaner: any TranscriptCleaning
     private let history: any TranscriptHistory
     private let finishTimeout: Duration
-    private let workflow: @MainActor () -> ActiveWorkflow?
+    private let workflow: @MainActor (WorkflowChoice) -> ActiveWorkflow?
+    private let selection: any SelectionReading
     private let logger = Logger(subsystem: "com.sanyamarya.saidclean", category: "Dictation")
 
     /// `finishTimeout` is how long to wait for the last words after stopping. Each new result restarts it.
@@ -77,7 +78,8 @@ final class DictationController {
         cleaner: any TranscriptCleaning = NoCleanup(),
         history: any TranscriptHistory = NoHistory(),
         finishTimeout: Duration = .seconds(10),
-        workflow: @escaping @MainActor () -> ActiveWorkflow? = { nil }
+        workflow: @escaping @MainActor (WorkflowChoice) -> ActiveWorkflow? = { _ in nil },
+        selection: any SelectionReading = NoSelection()
     ) {
         self.speech = speech
         self.overlay = overlay
@@ -86,11 +88,13 @@ final class DictationController {
         self.history = history
         self.finishTimeout = finishTimeout
         self.workflow = workflow
+        self.selection = selection
     }
 
-    func hotkeyPressed() {
+    /// `shortcut` matters only when the press starts a dictation.
+    func hotkeyPressed(_ shortcut: Shortcut = Shortcut()) {
         switch state {
-        case .idle, .finished, .error: start()
+        case .idle, .finished, .error: start(shortcut)
         // When holding, the release stops it. Ignoring the press also recovers from a release that never arrived.
         case .listening: if hotkeyMode == .toggle { stop() }
         case .processing: break
@@ -109,6 +113,7 @@ final class DictationController {
             session.deadline?.cancel()
             session.listening?.cancel()
             session.speech.cancel()
+            session.selection?.cancel()
             let raw = session.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
             if !raw.isEmpty {
                 let entry = HistoryEntry(
@@ -117,8 +122,9 @@ final class DictationController {
                 )
                 Task { await save(entry) }
             }
-        } else if cleaning != nil {
-            cleaning = nil
+        } else if let cleaning {
+            cleaning.selection?.cancel()
+            self.cleaning = nil
         } else {
             return
         }
@@ -126,17 +132,19 @@ final class DictationController {
         overlay.show(.cancelled)
     }
 
-    private func start() {
+    private func start(_ shortcut: Shortcut) {
         let target = delivery.currentTarget()
         let levels = [Float](repeating: 0, count: 40)
         state = .listening
-        let workflow = workflow()
-        overlay.setMode(workflow?.name)
+        let workflow = workflow(shortcut.workflow)
+        let labels = [workflow?.name, shortcut.addsSelection ? "+ selection" : nil].compactMap { $0 }
+        overlay.setMode(labels.isEmpty ? nil : labels.joined(separator: " "))
         // Before audio, so the overlay never waits for the microphone.
         overlay.show(.listening(transcript: "", levels: levels))
 
         let session = Session(speech: speech.startSession(), target: target, levels: levels)
         session.workflow = workflow
+        if shortcut.addsSelection { session.selection = Task { [selection] in await selection.selectedText() } }
         self.session = session
         session.listening = Task {
             do {
@@ -150,6 +158,8 @@ final class DictationController {
 
     private func stop() {
         guard let session else { return }
+        // With a selection, the text goes where you are now: you may have left the app you selected it in.
+        if session.selection != nil { session.stopTarget = delivery.currentTarget() }
         showProcessing()
         startDeadline(for: session)
         session.speech.finish()
@@ -193,8 +203,10 @@ final class DictationController {
             cleaning = session
             Task { await process(raw, from: session, speechError: error) }
         } else if let error {
+            session.selection?.cancel()
             fail(error.localizedDescription, transcript: "")
         } else {
+            session.selection?.cancel()
             state = .finished(.noSpeech)
             overlay.show(.noSpeech)
         }
@@ -235,6 +247,7 @@ final class DictationController {
                 workflowFailure = "\(workflow.name) failed: \(failure.message)"
             }
         }
+        let selected = await session.selection?.value
         guard cleaning === session else {
             entry.errorMessage = HistoryEntry.cancelledMessage
             await save(entry)
@@ -244,8 +257,13 @@ final class DictationController {
         entry.didFallbackToRaw = cleanupFailure != nil
         entry.errorMessage = speechError?.localizedDescription ?? workflowFailure ?? cleanupFailure?.message
 
+        // Added after the models have run, so none of them sees it. History keeps only what you said.
+        let output = selected.map { "\(text)\n\n\"\"\"\n\($0)\n\"\"\"" } ?? text
+        let target = selected == nil ? session.target : session.stopTarget ?? session.target
+        let missedSelection = session.selection != nil && selected == nil
+
         do {
-            let result = try await delivery.deliver(text, to: session.target)
+            let result = try await delivery.deliver(output, to: target)
             if let speechError {
                 fail("\(speechError.localizedDescription) Text so far: \(result.message)", transcript: text)
             } else {
@@ -254,7 +272,8 @@ final class DictationController {
                 if let workflow = session.workflow, workflowFailure != nil {
                     message = "\(workflow.name) failed. \(message)"
                 }
-                let complete = cleanupFailure == nil && workflowFailure == nil
+                if missedSelection { message = "No selection found. \(message)" }
+                let complete = cleanupFailure == nil && workflowFailure == nil && !missedSelection
                 switch result {
                 case let .leftOnClipboard(reason) where reason != .copyOnly: overlay.show(.notPasted(message))
                 default: overlay.show(complete ? .success(message) : .fallback(message))
@@ -291,6 +310,8 @@ final class DictationController {
 private final class Session {
     let speech: any SpeechSession
     let target: DeliveryTarget?
+    var stopTarget: DeliveryTarget?
+    var selection: Task<String?, Never>?
     let startedAt = Date.now
     var transcript = ""
     var levels: [Float]

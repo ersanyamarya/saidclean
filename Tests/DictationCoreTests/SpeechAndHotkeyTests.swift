@@ -150,7 +150,7 @@ struct SpeechAssetServiceTests {
 
 @MainActor
 private final class FakeRegistrar: HotkeyRegistering {
-    var onEvent: ((Bool) -> Void)?
+    var onEvent: ((Int, Bool) -> Void)?
     var rejected: Hotkey?
     var active: [Int: Hotkey] = [:]
     private var next = 0
@@ -171,7 +171,11 @@ struct HotkeyServiceTests {
 
     private func make(_ registrar: FakeRegistrar, suite: String, events: @escaping (Bool) -> Void = { _ in }) throws -> HotkeyService {
         let defaults = try #require(UserDefaults(suiteName: suite))
-        return HotkeyService(registrar: registrar, defaults: defaults, onPress: { events(true) }, onRelease: { events(false) })
+        // No extra shortcuts, so these tests see only the main one.
+        if defaults.data(forKey: SettingsKeys.shortcuts) == nil {
+            defaults.set(Data("[]".utf8), forKey: SettingsKeys.shortcuts)
+        }
+        return HotkeyService(registrar: registrar, defaults: defaults, onPress: { _ in events(true) }, onRelease: { events(false) })
     }
 
     @Test func defaultsToOptionSpaceAndForwardsBothEvents() throws {
@@ -181,8 +185,8 @@ struct HotkeyServiceTests {
         var events: [Bool] = []
         let service = try make(registrar, suite: suite) { events.append($0) }
         service.start()
-        registrar.onEvent?(true)
-        registrar.onEvent?(false)
+        registrar.onEvent?(1, true)
+        registrar.onEvent?(1, false)
         #expect(service.hotkey.label == "⌥Space")
         #expect(events == [true, false])
     }
@@ -195,8 +199,8 @@ struct HotkeyServiceTests {
         escape.setActive(true, heldModifiers: UInt32(optionKey))
         escape.setActive(true, heldModifiers: UInt32(optionKey))
         #expect(registrar.active.count == 2)
-        registrar.onEvent?(true)
-        registrar.onEvent?(false)
+        registrar.onEvent?(1, true)
+        registrar.onEvent?(1, false)
         #expect(cancels == 1)
         escape.setActive(false, heldModifiers: 0)
         #expect(registrar.active.isEmpty)
@@ -213,6 +217,36 @@ struct HotkeyServiceTests {
         #expect(service.hotkey == .default)
         #expect(Array(registrar.active.values) == [.default])
         #expect(service.errorMessage != nil)
+    }
+
+    @Test func eachShortcutReportsItsOwnOptionsAndKeysCannotRepeat() throws {
+        let suite = "saidclean.tests.\(UUID())"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let registrar = FakeRegistrar()
+        var pressed: [Shortcut] = []
+        let service = HotkeyService(registrar: registrar, defaults: defaults, onPress: { pressed.append($0) }, onRelease: {})
+        service.start()
+        #expect(registrar.active.values.map(\.label).sorted() == ["⌥Space", "⌥⇧Space"])
+        let handle = try #require(registrar.active.first { $0.value.label == "⌥⇧Space" }?.key)
+        registrar.onEvent?(handle, true)
+        #expect(pressed.map(\.addsSelection) == [true])
+
+        service.add()
+        var extra = try #require(service.extras.last)
+        extra.hotkey = .default
+        service.update(extra)
+        #expect(service.extras.last?.hotkey == nil)
+        #expect(service.errorMessage != nil)
+        extra.hotkey = other
+        extra.workflow = .off
+        service.update(extra)
+        #expect(registrar.active.count == 3)
+        let reloaded = HotkeyService(registrar: FakeRegistrar(), defaults: defaults, onPress: { _ in }, onRelease: {})
+        #expect(reloaded.extras == service.extras)
+
+        service.remove(extra.id)
+        #expect(registrar.active.count == 2)
     }
 
     @Test func savesANewShortcutAndRejectsOneWithoutAModifier() throws {

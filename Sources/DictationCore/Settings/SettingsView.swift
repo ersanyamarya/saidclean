@@ -59,6 +59,7 @@ private struct GeneralTab: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            ShortcutsSection(hotkeys: hotkeys)
             Section {
                 Toggle("Leave copy on clipboard", isOn: $leaveCopy)
             } footer: {

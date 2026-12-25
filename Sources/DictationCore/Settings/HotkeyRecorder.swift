@@ -4,15 +4,26 @@ import SwiftUI
 
 struct HotkeyRecorder: View {
     let hotkeys: HotkeyService
-    @State private var monitor: Any?
 
     var body: some View {
         LabeledContent("Dictation shortcut") {
-            Button(monitor == nil ? hotkeys.hotkey.label : "Type a shortcut (Esc cancels)") {
-                monitor == nil ? beginRecording() : endRecording()
-            }
-            .accessibilityHint("Records a new shortcut")
+            RecorderButton(hotkeys: hotkeys, title: hotkeys.hotkey.label) { hotkeys.change(to: $0) }
         }
+    }
+}
+
+/// Shows a shortcut's keys and records new ones when clicked.
+struct RecorderButton: View {
+    let hotkeys: HotkeyService
+    let title: String
+    let record: (Hotkey) -> Void
+    @State private var monitor: Any?
+
+    var body: some View {
+        Button(monitor == nil ? title : "Type a shortcut (Esc cancels)") {
+            monitor == nil ? beginRecording() : endRecording()
+        }
+        .accessibilityHint("Records a new shortcut")
         .onDisappear { if monitor != nil { endRecording() } }
     }
 
@@ -24,7 +35,7 @@ struct HotkeyRecorder: View {
             } else {
                 let new = Hotkey(event: event)
                 endRecording()
-                hotkeys.change(to: new)
+                record(new)
             }
             return nil
         }

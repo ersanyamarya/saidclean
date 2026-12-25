@@ -8,7 +8,7 @@ final class CancelHotkey {
 
     init(registrar: any HotkeyRegistering, onCancel: @escaping () -> Void) {
         self.registrar = registrar
-        registrar.onEvent = { pressed in
+        registrar.onEvent = { _, pressed in
             if pressed { onCancel() }
         }
     }

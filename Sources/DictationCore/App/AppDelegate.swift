@@ -20,18 +20,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }),
         cleaner: CleanupRunner(configuration: providers.configuration),
         history: history.store,
-        workflow: { [providers] in providers.activeWorkflow() }
+        workflow: { [providers] in providers.activeWorkflow($0) },
+        selection: SelectionService()
     )
     private let providers = ProviderSettings()
 
     private(set) lazy var hotkeys = HotkeyService(
         registrar: CarbonHotkeyRegistrar(),
-        onPress: { [weak self] in self?.hotkeyPressed() },
+        onPress: { [weak self] in self?.hotkeyPressed($0) },
         onRelease: { [weak self] in self?.dictation.hotkeyReleased() }
     )
     private lazy var cancelHotkey = CancelHotkey(registrar: CarbonHotkeyRegistrar(signature: 0x53444C58)) { [weak self] in
         self?.dictation.cancel()
     }
+    /// Of the shortcut that started the dictation, for Esc while it is held.
+    private var heldModifiers: UInt32 = 0
     private let signposter = OSSignposter(subsystem: "com.sanyamarya.saidclean", category: "Latency")
     private let latencyLogger = Logger(subsystem: "com.sanyamarya.saidclean", category: "Latency")
 
@@ -40,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hotkeys.start()
         dictation.onStateChange = { [weak self] state in
             guard let self else { return }
-            cancelHotkey.setActive(state == .listening || state == .processing, heldModifiers: hotkeys.hotkey.modifiers)
+            cancelHotkey.setActive(state == .listening || state == .processing, heldModifiers: heldModifiers)
         }
         Task { await speechAssets.prepare() }
         if !UserDefaults.standard.bool(forKey: SettingsKeys.onboardingDone) {
@@ -50,12 +53,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    private func hotkeyPressed() {
+    private func hotkeyPressed(_ shortcut: Shortcut) {
         dictation.hotkeyMode = UserDefaults.standard.bool(forKey: SettingsKeys.holdToTalk) ? .holdToTalk : .toggle
         let wasListening = dictation.state == .listening
         let interval = signposter.beginInterval("HotkeyToOverlay")
         let start = ContinuousClock.now
-        dictation.hotkeyPressed()
+        if !wasListening { heldModifiers = shortcut.hotkey?.modifiers ?? 0 }
+        dictation.hotkeyPressed(shortcut)
         overlay.flush()
         signposter.endInterval("HotkeyToOverlay", interval)
         if !wasListening, dictation.state == .listening {
