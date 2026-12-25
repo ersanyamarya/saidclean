@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- More shortcuts in Settings → General, each with its own workflow.
+- "Add selection": a shortcut can paste the selected text, unchanged, under what you said. No AI model reads it. It
+  pastes into the app in front when you stop. ⌥⇧Space does this to start with.
+
 ## 0.3.0
 
 ### Added
