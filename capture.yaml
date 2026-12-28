@@ -1,0 +1,42 @@
+version: 1
+app: saidclean
+driver: harness
+harness:
+  command: swift
+  args: [test, --filter, CaptureHarness]
+  steps: [open, wait, do]
+demo:
+  method: fakes
+  wipesAppData: false
+themes: [light, dark]
+devices:
+  # Each window keeps its own size.
+  window:
+    kind: mac-window
+  # 1920x1080 at 2x, for the video.
+  stage:
+    kind: mac-window
+    size: [960, 540]
+screens:
+  - { name: words, open: words, devices: [window] }
+  - { name: workflows, open: workflows, devices: [window] }
+  - { name: history, open: history, devices: [window] }
+  - { name: menu, open: menu, devices: [window] }
+  - { name: overlay-listening, open: overlay-listening, devices: [window], themes: [dark] }
+  - { name: overlay-processing, open: overlay-processing, devices: [window], themes: [dark] }
+  - { name: overlay-pasted, open: overlay-pasted, devices: [window], themes: [dark] }
+journeys:
+  - name: dictation
+    steps:
+      - open: stage
+      - wait: 1000
+      - do: listen
+      - wait: 7000
+      - do: process
+      - wait: 2500
+      - do: paste
+      - wait: 3000
+      - do: dismiss
+      - wait: 2500
+    outputs:
+      - { profile: app-store-mac, device: stage, theme: dark }
